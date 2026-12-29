@@ -1,0 +1,17 @@
+{
+  "name": "god-quad",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node check-all.mjs",
+    "check:phone": "node ../tools/phone-webkit.mjs",
+    "build": "node bundle.mjs",
+    "start": "node serve.mjs",
+    "preview": "node serve.mjs --web"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "license": "AGPL-3.0-only"
+}

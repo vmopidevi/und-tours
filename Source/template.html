@@ -1,0 +1,278 @@
+<!doctype html>
+<!-- Three.js
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Geodata © OpenStreetMap contributors. ODbL 1.0. https://www.openstreetmap.org/copyright -->
+<html lang="en"><head><meta charset="utf-8"><title>God Quad · Notre Dame in 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#112722">
+<!--web-head-->
+<style>
+:root{color-scheme:dark;--ink:#faf7ec;--gold:#f2d89d;--glass:#112a28f5;--hair:#fff3cc38;--focus:50% 42%;--pad:clamp(16px,2.5vw,38px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--top:max(var(--pad),env(safe-area-inset-top));--foot:calc(30px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box}html{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;overflow:hidden;overscroll-behavior:none;background:#132b28;color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;touch-action:none}#view{position:fixed;inset:0;width:100%;height:100%;cursor:grab;outline:0}#view:active{cursor:grabbing}#view.ring:focus-visible{outline:2px solid #f2d89dcc;outline-offset:-3px}
+#ui{position:fixed;inset:0;pointer-events:none;background:radial-gradient(420px 210px at 0 0,#04151680,transparent),linear-gradient(#081b1c42,transparent 15%,transparent 80%,#071b1eb0)}
+.off,[hidden]{display:none!important}
+
+header{display:flex;position:absolute;top:var(--top);left:var(--left);right:var(--right);justify-content:space-between;align-items:flex-start;gap:16px}
+.row,button,.hint{display:flex;align-items:center;gap:8px}.row{flex:none}
+.where{min-width:0;text-shadow:0 1px 3px #001510b3,0 0 14px #001510a6}.where small,.by{display:block}
+button,.hint,#places,#notice{color:inherit;border:1px solid var(--hair);background:var(--glass);border-radius:12px;box-shadow:0 2px 9px #01150c12}
+button{justify-content:center;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;pointer-events:auto;font:500 13px system-ui,sans-serif;touch-action:manipulation;transition:background .16s,color .16s}
+button:hover,button:focus-visible{background:#243c35}button:active{background:#2d4a41}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}button.round{padding:0}
+small{font-weight:600;letter-spacing:2.2px;font-size:10px;text-transform:uppercase;color:var(--gold)}
+h1{font:normal clamp(26px,2.3vw,36px)/1.08 Georgia,serif;letter-spacing:-.75px;margin:0;white-space:nowrap}.where small{margin-top:7px;white-space:nowrap}.by{margin-top:6px;font-size:13px;color:#fffceddc;white-space:nowrap}.by a{color:var(--ink);padding:12px 4px;margin:-12px -4px}
+kbd{border:1px solid #ffffff45;color:var(--gold);border-radius:5px;font:600 11px system-ui;padding:2px 6px;min-width:20px;text-align:center}
+/* Ways to get around: one choice is always lit. */
+#modes{display:flex;gap:2px;padding:3px;border:1px solid var(--hair);background:var(--glass);border-radius:14px;box-shadow:0 2px 9px #01150c12;pointer-events:auto}#modes button{font-size:14px;gap:9px;min-height:40px;border:0;background:none;box-shadow:none;border-radius:11px}#modes button:hover{background:#2b463e}#modes svg{display:none}
+#modes button[aria-pressed=true]{background:var(--gold);color:#14302a;font-weight:600}#modes button[aria-pressed=true] kbd{color:#5a4a1e;border-color:#5a4a1e59}
+header .row{gap:12px}#tools button{min-height:48px;min-width:48px}#clock{min-width:142px!important}#tools{display:flex;gap:8px}
+#pace,#home{position:absolute;bottom:var(--foot)}#home{right:var(--right)}#pace{right:calc(var(--right) + 116px)}#home{width:106px}
+.hint{position:absolute;bottom:var(--foot);left:50%;transform:translateX(-50%);font-size:13px;min-height:44px;padding:9px 18px;gap:0;white-space:nowrap;transition:opacity .4s}.gone{opacity:0}.keys{display:flex;align-items:center}.keys span+span::before{content:'·';margin:0 11px;opacity:.55}
+a{color:inherit;pointer-events:auto;text-underline-offset:2px}
+/* The round map. --dial is its outer size, --ring the compass band. */
+#dial{--dial:176px;--ring:21px;position:absolute;left:var(--left);bottom:var(--foot);width:var(--dial);height:var(--dial);padding:0;border-radius:50%;border:1.5px solid #f2d89dd9;background:#12302a;box-shadow:0 5px 22px #02120d59;overflow:hidden;transition:border-color .16s,transform .16s;-webkit-user-select:none}
+#dial:hover,#dial:focus-visible{background:#12302a;border-color:#fff0c4;transform:scale(1.025)}#dial:active{transform:scale(.985)}
+#dial .face{position:absolute;inset:var(--ring);border-radius:50%;overflow:hidden;background:#304d41;box-shadow:0 0 0 1px #f2d89d59}#dial canvas{position:absolute;will-change:transform}#dial .face::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 14px #06201973}
+#dial i{position:absolute;font:600 11px/1 system-ui;color:#e8eadd;transform:translate(-50%,-50%)}#dial i:nth-of-type(1){left:50%;top:calc(var(--ring)/2);color:var(--gold);font-weight:800;font-size:13px}#dial i:nth-of-type(2){left:calc(100% - var(--ring)/2);top:50%}#dial i:nth-of-type(3){left:50%;top:calc(100% - var(--ring)/2)}#dial i:nth-of-type(4){left:calc(var(--ring)/2);top:50%}
+.marks{position:absolute;left:50%;top:50%}.marks b{position:absolute;width:17px;height:17px;margin:-8.500px;transition:opacity .25s;border-radius:50%;background:#ffefc3;color:#0b3024;font:700 10.500px/17px system-ui;will-change:transform}.marks b.air{background:#17352c;color:#ffefc3;box-shadow:inset 0 0 0 1.5px #ffefc3}.marks b.far{width:6px;height:6px;margin:-3px;font-size:0;background:#ffefc3b3;box-shadow:none}.marks b.here{opacity:0}
+#dial .you{position:absolute;inset:0;width:100%;height:100%;stroke:none;will-change:transform}
+#dial[aria-expanded=true]{visibility:hidden}
+#credit{position:fixed;z-index:11;right:var(--right);bottom:calc(7px + env(safe-area-inset-bottom));font-size:12px;white-space:nowrap;text-shadow:0 1px 4px #061510;color:#fffceddc;pointer-events:none}#credit a{padding:15px 2px;margin:-15px -2px}
+#notice{position:fixed;z-index:12;top:calc(var(--top) + 58px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - var(--left) - var(--right));padding:11px 17px;font-size:13px;line-height:1.4;text-align:center;pointer-events:none;transition:opacity .25s}#notice:empty,#notice.gone{opacity:0}
+
+#doorView{position:absolute;right:var(--right);bottom:calc(var(--foot) + 56px);font-size:14px;color:var(--gold)}
+#ui.open #doorView{display:none}
+/* Map and places */
+/* Only with ?perf in the address. */
+#perf{z-index:11;left:var(--left);top:calc(var(--top) + 80px)}@media(max-height:540px){#perf{top:auto;left:calc(var(--left) + 128px);bottom:var(--foot)}}
+#places{position:absolute;left:var(--left);bottom:var(--foot);max-height:calc(100% - var(--foot) - 12px);width:min(664px,100% - var(--left) - var(--right));padding:12px 18px 14px 12px;pointer-events:auto;overflow:auto;background:#102622;z-index:12;border-radius:18px;overscroll-behavior:contain;display:grid;grid-template:'plan head' auto 'plan dest' auto 'plan opts' auto 'plan acts' auto 'plan help' 1fr/auto minmax(0,1fr);column-gap:18px;box-shadow:0 12px 44px #02120d80}
+.head{display:flex;align-items:center;justify-content:space-between;grid-area:head}.head button{border-color:transparent;background:none;box-shadow:none;margin-right:-6px;outline-offset:-3px!important}.head button:hover{background:#f7e9b41c}
+#places canvas{grid-area:plan;width:auto;height:min(calc(100vh - var(--foot) - 48px),540px);height:min(calc(100dvh - var(--foot) - 48px),540px);aspect-ratio:464/700;border-radius:10px;cursor:crosshair;touch-action:manipulation;align-self:start}
+.acts{grid-area:acts;display:none;gap:8px;margin-top:10px}.acts button{flex:1}#about{display:none;align-items:center;min-height:44px;padding:0 14px;font-size:14px;color:var(--ink);text-underline-offset:.2em}
+#dest{grid-area:dest;display:grid;gap:6px;margin-top:2px}#dest button{background:#f7e9b40d;justify-content:start;padding:0 8px;text-align:left;font-size:12px;line-height:1.25;border-radius:8px;box-shadow:none}#dest button:hover{background:#f7e9b428}#dest small{display:block;font-size:10.500px;letter-spacing:0;text-transform:none;color:#c8d5ce;margin:1px 0 0}#dest b{color:var(--gold);font-weight:600;margin-left:2px}
+#help,.caption{line-height:1.5;font-size:12px;color:#c8d5ce;margin:10px 0 0}#help{grid-area:help}.caption{grid-area:cap;display:none;text-align:center;font-size:12px;margin:8px 0 0}
+.opts{grid-area:opts;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid #fff3cc24}.opts label{flex:1;display:grid;gap:5px;font-size:12px;color:#c8d5ce}.opts select{width:100%}
+select{flex:none;min-height:44px;min-width:0;padding:0 8px;color:inherit;background:#1b3731;border:1px solid var(--hair);border-radius:8px;font:500 13px system-ui,sans-serif;pointer-events:auto;cursor:pointer}
+#pace{display:flex;padding:0;pointer-events:auto;border:1px solid var(--hair);background:var(--glass);border-radius:12px;box-shadow:0 2px 9px #01150c12}#pace button{position:relative;z-index:0;min-width:46px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;touch-action:none;font:600 14px system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#d5ded5;transition:color .16s}#pace button::before{content:'';position:absolute;z-index:-1;inset:3px;border-radius:9px;transition:background .16s}#pace button[aria-pressed=true]{color:#14302a}#pace button[aria-pressed=true]::before{background:var(--gold)}
+#clock svg{display:none}#ui[data-light='1'] .day,#ui[data-light='0'] .low,#ui[data-light='2'] .moon{display:block!important}
+#mobile,#stick,#lift,.touch,#speed{display:none}
+#self{position:absolute;bottom:var(--foot);right:calc(var(--right) + 218px)}#self[aria-pressed=true]{background:var(--gold);color:#14302a}#ui.flying #self,#ui.riding #self{display:none}
+#you svg{width:20px;height:20px}button[aria-busy=true]{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.55}}
+#ui.riding #pace button{font-size:13px;min-width:50px}#ui.riding #speed{display:block;position:absolute;right:calc(var(--right) + 2px);bottom:calc(var(--foot) + 56px);font:500 15px system-ui;text-shadow:0 1px 4px #001510cc,0 0 16px #001510a6;color:#fffcedd9}#speed b{font:400 58px/.9 Georgia,serif;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:lining-nums tabular-nums;margin-right:3px}
+/* The closet: the character stands beside it in the real light. */
+#closet{position:fixed;z-index:9;right:var(--right);top:calc(var(--top) + 60px);width:348px;max-height:calc(100% - var(--top) - 60px - var(--foot));display:flex;flex-direction:column;padding:8px 16px 16px;border:1px solid var(--hair);border-radius:18px;background:#102622f7;box-shadow:0 12px 44px #02120d80}
+#closet .body{overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;padding:2px 2px 14px;margin:0 -2px}#closet h3{font:600 12px system-ui;color:#c8d5ce;margin:0 0 7px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.choices button{min-height:44px;padding:0 13px;border-radius:10px;background:#f7e9b40d;box-shadow:none}.pick button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#f7e9b421}
+.swatch button{width:44px;height:44px;padding:0;border-radius:50%;background:none;border-color:transparent;box-shadow:none}.swatch button::before{content:'';width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #ffffff40}
+.outfits{display:grid;gap:7px}.outfits button{justify-content:flex-start;padding:8px 11px;min-height:58px;text-align:left;gap:12px;background:#f7e9b40d;box-shadow:none}.outfits i{flex:none;width:40px;height:40px;border-radius:9px;font:800 19px/40px system-ui;text-align:center;box-shadow:inset 0 0 0 1px #ffffff2e}.outfits b,.outfits em{display:block;font-weight:600;font-size:14px}.outfits em{font-style:normal;font-weight:400;font-size:12px;color:#c8d5ce;margin-top:3px}
+.extra{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#e4e9dd;background:#f7e9b40d;border-radius:10px;padding:5px 5px 5px 13px}.extra input{width:76px;height:44px;border-radius:8px;border:1px solid var(--hair);background:#1b3731;color:#f4c528;font:800 22px system-ui;text-align:center;-webkit-user-select:text;user-select:text}.extra input:focus-visible{outline:2px solid var(--gold)}
+#closet .swatch{gap:6px 6px!important}#closet .typed,#closet .more{display:none}.extra input::placeholder{color:#f4c52873}
+#closet .done{background:var(--gold);color:#14302a;font-weight:600;font-size:15px;min-height:48px;border:0;flex:none}
+#ui.dressing #dial,#ui.dressing #stick,#ui.dressing #pace,#ui.dressing #home,#ui.dressing #self,#ui.dressing #hint,#ui.dressing #speed{visibility:hidden}
+#ui.open #hint,#ui.open #stick,#ui.open #pace,#ui.open #home,#ui.open #lift{visibility:hidden}
+
+/* Launch. .off still means display:none; newer browsers fade first. */
+#load{position:fixed;inset:0;z-index:10;overflow:hidden;background:radial-gradient(120% 90% at 60% 20%,#47665a,#1d3b34 48%,#0c1f1c);transition:opacity 1.1s ease;transition:opacity 1.1s ease,display 1.1s allow-discrete}
+#load.off{opacity:0;pointer-events:none}#load:not(.off)~#ui{visibility:hidden}
+#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus);animation:drift 24s ease-out both}
+#load::after{content:'';position:absolute;inset:0;background:linear-gradient(#07181800 34%,#07181873 60%,#071816e8),linear-gradient(75deg,#0718168c,#07181600 58%)}
+.words{position:absolute;z-index:1;left:var(--left);right:var(--right);bottom:calc(var(--foot) + clamp(10px,3vh,34px));max-width:620px;text-shadow:0 1px 14px #04120f8c}
+#load .title{font:normal clamp(50px,min(12vw,19vh),124px)/.95 Georgia,serif;letter-spacing:-.035em;margin:10px 0 0 -.04em}
+#load .sub{font-size:clamp(15px,1.3vw,18px);line-height:1.45;margin:16px 0 0;max-width:30em;color:#f5f1e2}
+#progress{margin-top:clamp(18px,4vh,34px);max-width:440px}
+#load .note{margin:8px 0 0;font-size:12px;line-height:1.4;color:#d9dfd5}
+.track{position:relative;height:3px;border-radius:3px;overflow:hidden;background:#fff6da3d}.track i{position:absolute;inset:0;border-radius:3px;background:var(--gold);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s ease-out}
+.track::after{content:'';position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,transparent,#fffdf2b3,transparent);animation:sweep 1.9s linear infinite}
+.told{display:flex;justify-content:space-between;gap:16px;margin-top:11px;font-size:13px;line-height:1.4;min-height:18px}#percent{font-variant-numeric:tabular-nums;color:var(--gold)}#slow{font-size:12px;line-height:18px;min-height:18px;margin-top:2px;color:#d9dfd5}
+#fail{margin-top:22px;max-width:520px}#fail p{margin:0;line-height:1.5;font-size:15px}#fail .lead{font:22px/1.25 Georgia,serif;margin-bottom:7px}#fail .row{flex-wrap:wrap;margin:18px 0 12px}#fail #detail{font-size:11px;color:#cfd8cf;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#retry{background:var(--gold);color:#14302a;border-color:transparent;font-weight:600}#retry:hover,#retry:focus-visible{background:#ffe9b8}
+#back{position:absolute;z-index:2;top:var(--top);right:var(--right);display:none}
+#load.failed .sub,#load.failed #progress{display:none}#load.failed #poster{animation:none}#load.failed .title{font-size:clamp(40px,min(9vw,13vh),76px)}
+#load.look .words,#load.look::after{display:none}#load.look #poster{object-fit:contain}#load.look #back{display:flex}
+@keyframes drift{from{transform:scale(1.07)}to{transform:scale(1)}}@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(434%)}}
+
+@media(max-width:1240px){#modes kbd,#you span{display:none}#you{padding:0}}
+@media(max-width:1000px){.hint{bottom:calc(var(--foot) + 60px)}#modes kbd{display:none}#clock span{display:none}#clock{padding:0;min-width:48px!important}}
+/* Thumbs. Left: map, then stick. Right: speed, then ways to get around. The
+   middle stays clear so the walk is what you see. */
+@media(any-pointer:coarse),(max-width:680px){
+:root{--foot:calc(28px + env(safe-area-inset-bottom))}
+#mobile,.touch{display:block}.keys,#desktop,#clock span,#home{display:none}.acts{display:flex}button{padding:0 10px}#fail button{padding:0 16px}#clock{padding:0;min-width:44px!important}#tools button{min-height:44px;min-width:44px}
+#stick{display:block;pointer-events:auto;touch-action:none;position:absolute;bottom:var(--foot);left:var(--left);width:128px;height:128px;border-radius:50%;background:#10292566;border:1px solid #fffeee9e;box-shadow:inset 0 0 20px #0a211b35}#stick i{display:block;position:absolute;top:calc(50% - 25px);left:calc(50% - 25px);width:50px;height:50px;border-radius:50%;background:#fff9e6d9;box-shadow:0 2px 5px #0e2f2a66;pointer-events:none}.brisk #stick{border-color:var(--gold);box-shadow:inset 0 0 0 2px #f2d89d80}
+#dial{--dial:104px;--ring:15px;bottom:calc(var(--foot) + 142px);left:calc(var(--left) + 12px)}#dial i{font-size:9px}#dial i:nth-of-type(1){font-size:11px}.marks b,.marks b.far{width:7px;height:7px;margin:-3.500px;font-size:0}.marks b.far{width:4px;height:4px;margin:-2px}
+#modes{position:fixed;right:var(--right);bottom:var(--foot);gap:0;padding:4px;border-radius:20px}#modes button{flex-direction:column;gap:3px;width:55px;height:54px;padding:0;border-radius:16px;font-size:10.500px;letter-spacing:-.1px;color:#d5ded5}#modes svg{display:block;width:22px;height:22px}#modes kbd{display:none}
+#pace{right:var(--right);bottom:calc(var(--foot) + 74px);width:138px;height:52px;border-radius:20px;padding:3px}#pace button{flex:1;min-height:44px;font-size:16px}#pace button::before{inset:0;border-radius:16px}
+.flying #lift{display:grid;gap:10px;position:absolute;right:var(--right);bottom:calc(var(--foot) + 138px)}#lift button{touch-action:none;width:58px;height:58px;border-radius:20px}#lift svg{width:24px;height:24px}
+#tools{margin-left:0;gap:6px}h1{font-size:25px}.where small{font-size:9px;letter-spacing:1.5px;margin-top:5px}.by{font-size:12px;margin-top:4px}
+.hint{bottom:auto;top:calc(var(--top) + 92px);padding:8px 14px;min-height:36px;font-size:13px}#doorView{bottom:calc(var(--foot) + 138px)}#you span{display:none}#you{padding:0}
+#self{right:calc(var(--right) + 148px);bottom:calc(var(--foot) + 74px);width:52px;height:52px;border-radius:20px}#ui.riding #speed{bottom:calc(var(--foot) + 134px);right:calc(var(--right) + 6px)}#speed b{font-size:50px}
+
+#load small{font-size:10px}select{font-size:16px}}
+/* The Dome stands just right of the middle of the picture. */
+@media(max-aspect-ratio:1/1){:root{--focus:51% 42%}}@media(max-height:540px) and (min-aspect-ratio:19/10){:root{--focus:50% 15%}}
+@media(max-width:539px){#dest small{display:none}#places:not([hidden]){grid-template:'head head' auto 'plan dest' auto 'cap cap' auto 'opts opts' auto 'acts acts' auto/minmax(0,55fr) minmax(0,45fr);column-gap:12px;left:var(--left);right:var(--right);width:auto;bottom:var(--foot);padding:6px 14px 14px;border-radius:20px}#places canvas{width:100%;height:auto;align-self:center}#dest{gap:5px;margin:0}#dest button{font-size:13px}.caption{display:block}.opts{margin-top:9px;padding-top:9px}#help{display:none}}
+@media(max-width:539px){.where h1,.where small{white-space:normal;max-width:calc(100vw - var(--left) - var(--right) - 206px)}.where small{letter-spacing:1px;line-height:1.3}.hint{top:calc(var(--top) + 104px)}}
+/* The visitor walks low in the picture, so this button sits up by the tools. */
+@media(max-width:539px) and (max-aspect-ratio:4/5){#doorView{bottom:auto;top:calc(var(--top) + 54px)}}
+/* A shorter phone puts the Dome where the hint was. Sit below it. */
+@media(max-width:539px) and (min-aspect-ratio:1/2){.hint{top:calc(var(--top) + 27vh)}}
+@media(max-width:345px){#ui #stick{width:98px;height:98px}#ui #dial{bottom:calc(var(--foot) + 112px)}}
+@media(max-width:539px) and (max-height:620px){#closet .body{gap:7px 12px}.outfits button{padding:7px!important;gap:4px!important}}
+@media(max-width:389px){#modes button{width:50px}}
+@media(max-width:374px){.where h1,.where small{max-width:calc(100vw - var(--left) - var(--right) - 184px)}h1{font-size:21px}#tools button{min-width:40px;padding:0}#modes button{width:44px;font-size:9px}#pace{width:112px}#self{right:calc(var(--right) + 118px)}#stick{width:116px;height:116px}#dial{bottom:calc(var(--foot) + 128px);left:calc(var(--left) + 6px)}select{padding:0 2px}#dest button{font-size:12px;padding:0 5px}}
+@media(max-height:540px){:root{--pad:12px;--foot:calc(21px + env(safe-area-inset-bottom))}#dial{--dial:132px;--ring:18px}#credit{bottom:calc(4px + env(safe-area-inset-bottom))}#places canvas{border-radius:8px}h1{font-size:22px}#load .sub{margin-top:9px}#progress{margin-top:14px}#load.failed .title{display:none}#fail{margin-top:8px}#fail .row{margin:10px 0 8px}}
+@media(max-height:540px) and (any-pointer:coarse),(max-height:540px) and (max-width:680px){#stick{width:112px;height:112px;bottom:var(--foot)}#dial{--dial:92px;bottom:calc(var(--foot) + 122px);left:calc(var(--left) + 10px)}.hint{top:var(--top);min-height:44px}.flying #lift{right:calc(var(--right) + 244px);bottom:var(--foot)}#doorView{bottom:calc(var(--foot) + 136px)}}
+@media(max-width:539px){#closet{left:0;right:0;top:auto;bottom:0;width:auto;max-height:57%;border-radius:20px 20px 0 0;border-width:1px 0 0}}
+@media(max-height:540px) and (min-width:540px){#closet{top:10px;bottom:10px;max-height:none;z-index:12}}
+@media(max-width:539px) and (max-height:620px){.caption{display:none}#dest{gap:3px}#places:not([hidden]){padding:2px 14px 9px}.opts{margin-top:7px;padding-top:6px}.acts{margin-top:7px}}
+@media(max-height:540px) and (min-width:540px){#places{width:min(700px,100% - var(--left) - var(--right));padding:10px 14px 10px 10px}#dest{grid-template-columns:1fr 1fr;gap:5px 6px}.opts{margin-top:8px;padding-top:8px}.opts label{grid-template-columns:auto 1fr;align-items:center;gap:8px}.acts{display:flex;grid-area:dest;align-self:end;justify-self:end;width:calc(50% - 3px);margin:0}.acts button{font-size:12px;border-radius:8px;padding:0 6px;gap:6px}#places canvas{height:min(calc(100vh - var(--foot) - 34px),540px);height:min(calc(100dvh - var(--foot) - 34px),540px)}}
+@media(max-height:760px){#ui.open .where{visibility:hidden}}@media(max-width:539px) and (max-height:620px){#ui.open #tools{visibility:hidden}}
+@media(max-height:660px){#help{display:none}}
+@media(max-height:420px){#help{display:none!important}}
+/* The character panel on a phone: every choice in view, Done below them all.
+   Build shares a line with the number or the tee color. */
+@media(max-width:539px),(max-height:540px){
+#closet{padding:2px 16px calc(12px + env(safe-area-inset-bottom))}#closet .head{min-height:42px}#closet .head button{min-height:42px}
+#closet .body{grid-template-columns:auto minmax(0,1fr);gap:9px 12px;padding:1px 2px 11px}#closet .for-outfit,#closet .for-skin{grid-column:1/-1}#closet .for-body{grid-row:2;grid-column:1}#closet .extra,#closet .for-tee{grid-row:2;grid-column:2}
+#closet .for-outfit h3,#closet .for-body h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#closet .for-skin,#closet .for-tee{display:flex;align-items:center;gap:10px}#closet .for-tee{justify-content:flex-end}#closet h3{margin:0;flex:none}#closet .pick{flex-wrap:nowrap}#closet .for-skin .pick{flex:1;justify-content:space-between;gap:0!important}
+.outfits{grid-template-columns:repeat(3,1fr)}#closet .outfits button{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 9px;height:100%}.outfits i{width:34px;height:34px;font-size:17px;line-height:34px}.outfits b{font-size:12.500px;line-height:1.2}.outfits em{display:none}
+.extra{padding:0 0 0 11px;gap:8px;font-size:12.500px;line-height:1.15}.extra input{width:64px;font-size:20px;flex:none}
+#closet .done{min-height:46px}
+#closet.scrolls .body{-webkit-mask:linear-gradient(#000 calc(100% - 34px),#0000);mask:linear-gradient(#000 calc(100% - 34px),#0000)}
+#closet.scrolls .more{display:flex;align-items:center;gap:4px;position:absolute;right:66px;top:2px;height:42px;font:600 12px system-ui;color:var(--gold);pointer-events:none}#closet .more svg{width:16px;height:16px;animation:nudge .7s ease-in-out infinite alternate;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+}
+@media(max-height:540px) and (min-width:540px){#closet{padding-bottom:12px}}
+@media(max-width:374px){.by{font-size:11px}}
+@media(max-width:539px){#ui.dressing #modes{visibility:hidden}}
+@keyframes nudge{to{transform:translateY(4px)}}
+/* While the number is typed, only its line stays, on top of the keyboard. */
+#closet.typing{top:auto!important;bottom:var(--keys,46%)!important;max-height:none;flex-direction:row;align-items:center;gap:10px;padding:8px 12px;border-radius:16px 16px 0 0}#closet.typing .head,#closet.typing .done,#closet.typing .more,#closet.typing .body>:not(.extra){display:none}#closet.typing .body{flex:1;display:block;padding:0;margin:0;overflow:visible;-webkit-mask:none;mask:none}#closet.typing .extra{font-size:14px}#closet.typing .typed{display:flex;background:var(--gold);color:#14302a;font-weight:600;border:0;min-width:64px}
+/* Titles on a phone lie over sky, leaves or pale stone: a soft shade follows
+   their own shape, and they end before the buttons do. */
+@media(max-width:539px),(max-height:540px) and (any-pointer:coarse){.where{position:relative;isolation:isolate}.where::before{content:'';position:absolute;z-index:-1;inset:-14px -16px -12px -26px;border-radius:26px;background:#06191aa3;filter:blur(16px)}.where small{font-size:10px}.by{color:var(--ink)}}
+@media(max-width:539px){h1{font-size:22px}}
+/* Phones keep the loading screen and the walk clear of project notes. The map
+   panel's About link opens the page with the unofficial note and map credit. */
+@media(max-width:539px),(max-height:540px) and (any-pointer:coarse){#load .note,#credit{display:none}#about{display:flex}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.track::after{display:none}}
+</style></head><body><main>
+<div id="load"><img id="poster" src="__POSTER__" alt="The Golden Dome and the Basilica of the Sacred Heart above the trees, from the 3D model" width="1200" height="630" decoding="sync" fetchpriority="high" draggable="false" onerror="this.hidden=true">
+<div class="words"><small>Notre Dame, Indiana</small><p class="title">God Quad</p><p class="sub">Walk to the Golden Dome, find the God Country Notre Dame doors, or explore the quad from above.</p>
+<div id="progress" role="progressbar" aria-label="Loading God Quad" aria-valuemin="0" aria-valuemax="100"><div class="track"><i id="bar"></i></div><div class="told"><span id="status">Loading the campus</span><span id="percent"></span></div><div id="slow"></div></div>
+<p class="note">Unofficial project. Map data © OpenStreetMap contributors.</p>
+<div id="fail" role="alert" hidden><p class="lead">The 3D view could not open</p><p id="why"></p><div class="row"><button id="retry" type="button">Try again</button><button id="still" type="button">View the image</button></div><p id="detail"></p></div>
+<noscript><style>#progress{display:none}</style><p class="sub">This walk needs JavaScript. Turn it on in your browser settings, then reload the page.</p></noscript></div>
+<button id="back" type="button">Back</button></div>
+<canvas id="view" tabindex="0" aria-label="Walk around God Quad at Notre Dame. Drag to look. Use W A S D or the up and down arrows to walk, and the left and right arrows to turn. Press M for the map."></canvas>
+<div id="ui" data-light="0">
+<header><div class="where"><h1 id="place" aria-live="polite">God Quad</h1><small id="overline">Notre Dame, IN</small><span class="by">Made by <a href="https://mopi.build" target="_blank" rel="noopener">mopi.build</a></span></div>
+<div class="row"><div id="modes" role="group" aria-label="Ways to get around"><button type="button" data-mode="walk" aria-pressed="true" title="Walk (G)"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M5 12l4-4 4 1 3 4 4 1M12 9l-2 6 5 3 1 4M10 15l-2 4-4 2"/></svg><span>Walk</span><kbd aria-hidden="true">G</kbd></button><button type="button" data-mode="scooter" aria-pressed="false" title="Scooter (R)"><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="2.200"/><circle cx="19" cy="19" r="2.200"/><path d="M7.200 19h7.300c.3-3 1.200-4.600 3-5.600L14.700 3H11"/></svg><span>Scooter</span><kbd aria-hidden="true">R</kbd></button><button type="button" data-mode="cart" aria-pressed="false" title="Golf cart (C)"><svg viewBox="0 0 24 24"><circle cx="6.500" cy="18.500" r="2"/><circle cx="17.500" cy="18.500" r="2"/><path d="M8.500 18.500h7M4.500 18.500H3V13h7.500v2.500h4l1.500-4.500 5 1.500v6h-1.500M3 4h15M5 4v9M16 11l-1.500-7"/></svg><span>Golf cart</span><kbd aria-hidden="true">C</kbd></button><button type="button" data-mode="aerial" aria-pressed="false" title="Aerial view (F)"><svg viewBox="0 0 24 24"><path d="M2 11l20-9-8 20-3-9zM11 13L22 2"/></svg><span>Aerial</span><kbd aria-hidden="true">F</kbd></button></div>
+<div id="tools"><button id="you" type="button" title="Your character" aria-label="Your character" aria-controls="closet"><svg viewBox="0 0 24 24"><path d="M8.500 3L3 6l2 5 2.500-1v11h9V10l2.500 1 2-5-5.500-3c-.8 1.600-2 2.300-3.500 2.300S9.300 4.600 8.500 3z"/></svg><span>Character</span></button><button id="clock" type="button" title="Change light (T)" aria-label="Change light"><svg class="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><svg class="low" viewBox="0 0 24 24"><path d="M7 17a5 5 0 0 1 10 0M1 17h3m16 0h3M12 5v4M4.500 9.500l2 2M19.500 9.500l-2 2M5 21h14"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8.500 8.500 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg><span>Golden hour</span></button>
+<button id="share" class="round" type="button" hidden title="Share this view" aria-label="Share this view"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></button>
+<button id="hide" class="round" type="button" title="Hide controls (H). Tap to restore." aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3 3.6M6.4 7.8A15.600 15.600 0 0 0 2.500 12s3.500 6 9.500 6a10 10 0 0 0 4.200-.9M9.900 10a3 3 0 0 0 4.200 4.200"/></svg></button></div></div></header>
+<button id="dial" type="button" title="Open the map (M)" aria-label="Open the map" aria-controls="places" aria-expanded="false"><span class="face"><canvas width="2" height="2" aria-hidden="true"></canvas></span><i>N</i><i>E</i><i>S</i><i>W</i><span class="marks" aria-hidden="true"></span><svg class="you" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0 0L-15-35A38 38 0 0 1 15-35Z" fill="#fff3cc" fill-opacity=".2"/><path d="M0-40.500L-3.800-34.500H3.800Z" fill="#f2d89d"/><path d="M0-8.200L6 6.500 0 3.300-6 6.500Z" fill="#fff" stroke="#0d2520" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/></svg></button>
+<button id="self" class="round" type="button" title="See yourself (V)" aria-label="See yourself" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="3.500"/><path d="M5 20c.6-4.500 3.200-6.500 7-6.500s6.400 2 7 6.500"/></svg></button>
+<div id="speed" aria-hidden="true"><b>0</b> mph</div>
+<div id="pace" role="group" aria-label="Speed" title="Speed (X)"><button type="button" data-pace="1" aria-pressed="true" aria-label="Normal speed, 1×">1×</button><button type="button" data-pace="2" aria-pressed="false" aria-label="Double speed, 2×">2×</button></div>
+<button id="home" type="button" title="Return to God Quad (Home)" aria-label="Return to God Quad"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg><span>Return</span></button>
+<div id="hint" class="hint"><span class="keys"></span><span class="touch"></span></div>
+<button type="button" id="doorView" hidden>See inscription</button>
+<div id="stick" role="group" aria-label="Movement stick. Drag to walk. Keyboard: W A S D or arrow keys."><i></i></div>
+<div id="lift"><button class="round" aria-label="Rise"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button class="round" aria-label="Descend"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
+<aside id="places" hidden aria-label="Places on God Quad"><div class="head"><small>Explore God Quad</small><button id="shut" class="round" type="button" aria-label="Close map"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><canvas id="plan" width="928" height="1400" aria-label="North-up map. Tap the map to go there, or select a place from the list."></canvas><div class="caption">Tap the map to walk there</div><div id="dest"></div>
+<div class="opts"><label>Time of day<select id="light"><option value="0" selected>Golden hour</option><option value="1">Midday</option><option value="2">Twilight</option></select></label><label>Graphics<select id="quality"><option value="auto" selected>Auto</option><option value="light">Smoother</option><option value="high">Sharper</option></select></label></div>
+<div class="acts"><button id="homeToo" type="button"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>Return to the start</button><a id="about" href="__INFO__" target="_blank" rel="noopener" aria-label="About: more information on the project">About</a></div>
+<div id="help"><span id="desktop">Click the map to go there. WASD to walk, X for 2× speed, Shift to run. Drag or J L to look. G walk, R scooter, C cart, Space brake, V first person, F aerial, E / Q height, Home return, T light, H hide.</span><span id="mobile">Stick to walk, 1× or 2× for speed, drag to look. In aerial view, the arrows change height.</span></div></aside></div>
+<aside id="closet" hidden aria-label="Your character"></aside>
+<div id="credit"><a href="__INFO__" target="_blank" rel="noopener">More information on the project</a></div>
+<div id="notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+</main><script>
+// Launch screen. Written in plain older syntax so it still runs when the walk itself cannot.
+(function(){
+  var $=function(id){return document.getElementById(id)},load=$('load'),poster=$('poster'),best=0,timer=0,soft=false,stray='';
+  function showing(){return !load.classList.contains('off')}
+  function failed(){return load.classList.contains('failed')}
+  function patience(){
+    clearTimeout(timer);$('slow').textContent='';
+    timer=setTimeout(function(){
+      if(!showing()||failed())return;
+      $('slow').textContent='Still working. Older phones can take a minute.';
+      // Nothing has moved for a minute and something did go wrong: say so.
+      if(stray)timer=setTimeout(function(){if(showing()&&!failed()){window.walkError(stray);soft=true}},45000);
+    },15000);
+  }
+  window.walkProgress=function(fraction,text){
+    if(failed()){
+      // A guess that turned out wrong: the walk is still loading, so go back to
+      // the loading screen. Failures the walk itself reports are final.
+      if(!soft)return;
+      soft=false;load.classList.remove('failed','look');$('fail').hidden=true;
+    }
+    best=Math.max(best,Math.min(1,Number(fraction)||0));
+    var n=Math.round(best*100),bar=$('progress');
+    $('bar').style.transform='scaleX('+best+')';$('percent').textContent=n+'%';
+    if(text)$('status').textContent=text;
+    bar.setAttribute('aria-valuenow',n);bar.setAttribute('aria-valuetext',n+'%, '+$('status').textContent);
+    patience();
+  };
+  window.walkError=function(message){
+    if(failed()&&showing()&&!soft)return;
+    soft=false;var raw=String(message&&message.message||message||'');clearTimeout(timer);
+    $('why').textContent=/webgl|graphics|context/i.test(raw)
+      ?'3D graphics are off or unavailable in this browser. If you opened this link inside another app, open it in Safari or Chrome instead. On a computer, turn on hardware acceleration in the browser settings.'
+      :'Something stopped the walk from loading. Try again, or open this page in a current version of Safari, Chrome, Edge or Firefox.';
+    $('detail').textContent=raw?'Details: '+raw.slice(0,240):'';
+    $('still').hidden=poster.hidden;$('fail').hidden=false;
+    load.classList.remove('off','look');load.classList.add('failed');
+    $('retry').focus({preventScroll:true});
+  };
+  // Some browsers and in-app viewers run scripts of their own in every page
+  // (Arc Search, for one, whose online services are gone). Their errors reach the
+  // same listeners, so only blame the walk for errors from the walk's own file.
+  function ours(source){
+    source=String(source||'');
+    var file=document.querySelector('link[rel=preload][as=script]');
+    return file?source.indexOf(file.href)>=0:source.indexOf(location.href.split('#')[0])>=0;
+  }
+  function caught(raw,source){
+    // Once the walk is open, a stray error should not cover it.
+    if(!showing()||/ResizeObserver/.test(raw))return;
+    if(!ours(source)){stray=raw||'Unknown error';return}
+    if(failed())return;
+    window.walkError(raw);soft=true;
+  }
+  window.addEventListener('error',function(e){caught(String(e.message||''),e.filename)});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;caught(String(r&&r.message||r||''),r&&r.stack)});
+  $('retry').onclick=function(){location.reload()};
+  $('still').onclick=function(){load.classList.add('look');$('back').focus()};
+  $('back').onclick=function(){load.classList.remove('look');$('still').focus()};
+  // Keep letters, digits and arrows inside the picker instead of steering the walk.
+  [$('quality'),$('light')].forEach(function(s){s.addEventListener('keydown',function(e){if(e.key!=='Escape')e.stopPropagation()})});
+  patience();
+  if(!window.WebGL2RenderingContext)window.walkError('WebGL 2 is not available');
+})();
+</script><script>/*bundle*/</script></body></html>
