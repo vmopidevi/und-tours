@@ -20,7 +20,8 @@ They affect everything, so agree on it in an issue first: `world.mjs`, `template
 ## Rules
 
 - **Don't make things up.** No invented inscriptions, names or details. Say what is measured and what is an estimate, and link your sources in `Source/REFERENCES.md`.
-- **No Notre Dame logos or marks.** That means no monogram, leprechaun, shamrock or wordmarks. The same goes for real brands: a food counter can be there, but not a real company's logo.
+- **Real places are welcome, signs and logos included.** If LaFun has a Taco Bell, build the Taco Bell.
+- **The one exception is Notre Dame's own logos:** no monogram, leprechaun, shamrock or wordmarks.
 - **Don't commit photos of campus.** Link to them. Only add images or models that are CC0 or that you made, and record the author, link and license.
 - **Don't build from Google 3D imagery.** Its terms don't allow it.
 - **No people** except the visitor's own character.

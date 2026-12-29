@@ -8,5 +8,5 @@
 
 - [ ] `npm run check` and `npm run build` pass
 - [ ] I looked at it in all three lights
-- [ ] No logos, campus photos, made-up details or new dependencies
+- [ ] No Notre Dame logos, campus photos, made-up details or new dependencies
 - [ ] This is mine to share under AGPL-3.0
