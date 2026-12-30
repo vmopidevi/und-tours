@@ -1,4 +1,4 @@
-import * as T from 'three';import {mapTexture} from './ground.mjs';
+import * as T from 'three';import {mapTexture} from './ground.mjs';import {grade} from './terrain.mjs';
 // Emissive cones are baked to transparent radial pools rather than dozens of
 // real-time lights. Billboard halos and pools are off outside of dusk mode.
 export function dusk(scene,heads){
@@ -9,7 +9,7 @@ export function dusk(scene,heads){
  const shade=make([[0,'#ffcf889a'],[.18,'#ffd29c79'],[.49,'#ffb9612f'],[1,'#ffb96100']]);
  const pool=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:shade,blending:T.AdditiveBlending,transparent:true,opacity:.51,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-.7}),heads.length);
  for(let [i,[x,y,z,cluster]] of heads.entries()){
-  const sp=new T.Sprite(halo);sp.position.set(x,y,z);sp.scale.setScalar(cluster?4.7:3.2);group.add(sp);obj.position.set(x,.069,z);obj.rotation.set(-Math.PI/2,0,0);obj.scale.setScalar(cluster?9:8.7);obj.updateMatrix();pool.setMatrixAt(i,obj.matrix)
+  const sp=new T.Sprite(halo);sp.position.set(x,y,z);sp.scale.setScalar(cluster?4.7:3.2);group.add(sp);obj.position.set(x,.069+grade(x,z),z);obj.rotation.set(-Math.PI/2,0,0);obj.scale.setScalar(cluster?9:8.7);obj.updateMatrix();pool.setMatrixAt(i,obj.matrix)
  }
  group.add(pool);group.visible=false;scene.add(group);return i=>{group.visible=i===2}
 }

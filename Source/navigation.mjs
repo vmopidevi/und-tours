@@ -6,7 +6,10 @@ const levels=[2.1,3.6,5];
 // This module is deliberately independent of the DOM, camera and renderer.
 export const eye=1.68, radius=.42;
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-export const bounds={west:-111,east:102,north:-47,south:278};
+export const bounds={west:-150,east:102,north:-47,south:278};
+// West of the old edge only the way down to the Grotto is open.
+const lane={west:-111,south:20};
+export const outside=(x,z)=>x<bounds.west||x>bounds.east||z<bounds.north||z>bounds.south||x<lane.west&&z>lane.south;
 // Dragging takes hold of the scene, so the view turns the other way: pull right
 // to look left, pull down to look up. A camera behind a ride or facing the
 // visitor (lens) turns by the same rule. Keys and sticks don't come through here.
@@ -83,7 +86,7 @@ export function navigation(land,trees,architecture=[]){
   for(const [x,z] of [[-96.4,105.3],[-95.1,143.2],[-71.8,142.1],[-73.2,104.3]])circle(x,z,3.24);
   for(const z of [100.08,119.72])circle(79,z,1.46);
   function blocked(x,z){
-    if(!Number.isFinite(x+z)||x<west||x>east||z<north||z>south||land.wet(x,z))return true;
+    if(!Number.isFinite(x+z)||outside(x,z)||land.wet(x,z))return true;
     const custom=landmarkBlocked(x,z);
     if(custom!==null)return custom;
     const group=cells.get(key(cell(x),cell(z)));
@@ -131,7 +134,7 @@ export function navigation(land,trees,architecture=[]){
   }
   function safe(x,z){
     if(!Number.isFinite(x+z))return places[0].slice(1,3);
-    x=limitX(x);z=limitZ(z);
+    x=limitX(x);z=limitZ(z);if(outside(x,z))x=lane.west;
     if(!blocked(x,z))return [x,z];
     if(memorialApproach(x,z)){
       const {footX,axisZ}=BASILICA.memorial;
@@ -252,8 +255,8 @@ export function advance(p,nav,input,dt){
   return p;
 }
 // One invertible, north-up transform shared by marker drawing and picking.
-export const mapPoint=(x,z)=>[232+2*(x+4.5),350+2*(z-115.5)];
-export const worldPoint=(u,v)=>[(u-232)/2-4.5,(v-350)/2+115.5];
+export const mapPoint=(x,z)=>[301+2*(x+4.5),350+2*(z-115.5)];
+export const worldPoint=(u,v)=>[(u-301)/2-4.5,(v-350)/2+115.5];
 
 export function placeLabel(p){
   // Between buildings, name the one in front of the visitor.
@@ -261,6 +264,7 @@ export function placeLabel(p){
   if(p.flying)return [places[4],tall].some(v=>Math.hypot(p.x-v[1],p.z-v[2])<14)?'Dome & Basilica':'God Quad';
   if(memorialApproach(p.x,p.z))return 'War Memorial';
   if(Math.hypot(p.x-5.85,p.z-122.2)<29&&p.z>117)return 'Sacred Heart';
+  if(p.x<-93&&p.z<20)return 'Path to the Grotto';
   if(p.x< -31&&p.z<133)return p.z<75&&facing(2,-5)>.85&&facing(-61.7,45)<.3?'Main Building':'Basilica';
   if(p.z<65&&p.x< -6&&facing(-55,42)>.8&&facing(2,-5)<.7)return 'Basilica';
   if(p.z<65&&p.x>=-31&&p.x<44)return p.z<32&&Math.abs(p.x-2)<12?'Main steps':'Main Building';

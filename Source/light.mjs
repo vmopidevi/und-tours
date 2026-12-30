@@ -4,7 +4,7 @@ export function light(renderer,scene){
  const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight(),bounce=new T.DirectionalLight(0xffe0bd,.105);
  bounce.position.set(75,48,-120);scene.add(sun,sun.target,hemi,bounce);sun.castShadow=true;
  const size=Math.min(renderer.capabilities.maxTextureSize,matchMedia('(pointer:coarse)').matches?2048:4096);
- sun.shadow.mapSize.set(size,size);Object.assign(sun.shadow.camera,{left:-184,right:184,bottom:-158,top:158,near:2,far:840});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.042;sun.shadow.bias=-.00008;sun.shadow.radius=1.12;
+ sun.shadow.mapSize.set(size,size);Object.assign(sun.shadow.camera,{left:-206,right:184,bottom:-158,top:158,near:2,far:840});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.042;sun.shadow.bias=-.00008;sun.shadow.radius=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=T.ACESFilmicToneMapping;
  scene.fog=new T.FogExp2(0xf4e4cf,.00205);
  const U={pano:{value:tex('sky')},haze:{value:new T.Color()},zenith:{value:new T.Color()},rim:{value:new T.Color()},far:{value:new T.Color()},sunDir:{value:new T.Vector3()},mixSky:{value:1},env:{value:0}};

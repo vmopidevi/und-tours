@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {bounds,floor} from './navigation.mjs';
 import {MAIN,BASILICA} from './landmark-plan.mjs';
+import {flights} from './terrain.mjs';
 import {rides,newRide,drive,fits,mount,dismount} from './rides/drive.mjs';
 
 const free={blocked:()=>false},fast={throttle:1,boost:1},back={throttle:-1};
@@ -114,6 +115,18 @@ function ramp(nav,id,pose){
   }
   assert(r.x>m.footX&&r.y===0);
 }
+// The slope is open to rides. The steps on it are not, up or down.
+function grotto(nav,id){
+  for(const f of flights){
+    const yaw=Math.atan2(f.b[0]-f.a[0],-(f.b[1]-f.a[1])),ux=Math.sin(yaw),uz=-Math.cos(yaw);
+    assert.equal(mount(id,nav,{x:(f.a[0]+f.b[0])/2,z:(f.a[1]+f.b[1])/2,yaw}),null,'mounted on the steps');
+    for(const [p,s] of [[f.a,1],[f.b,-1]]){
+      const r=start(id,p[0]-ux*s*3.4,p[1]-uz*s*3.4,s>0?yaw:yaw+Math.PI);
+      for(let i=0;i<90;i++){drive(r,nav,fast,1/30);clear(nav,r)}
+      assert((r.x-p[0])*ux*s+(r.z-p[1])*uz*s<.1,'rode onto the steps');assert(r.y<0);checkExit(nav,r);
+    }
+  }
+}
 function edges(nav,id){
   const {west,east,north,south}=bounds;
   for(const [x,z,yaw] of [[west,north,-Math.PI/2],[east,north,Math.PI/2],[west,north,0],[west,south,Math.PI]]){
@@ -141,7 +154,7 @@ function edges(nav,id){
 export function run({nav,land,trees,places,pose},only){
   if(only){assert(ids.includes(only));ids=[only]}
   for(const id of ids){
-    handling(id);stairs(nav,id);ramp(nav,id,pose);edges(nav,id);
+    handling(id);stairs(nav,id);ramp(nav,id,pose);grotto(nav,id);edges(nav,id);
     for(let i=0;i<places.length;i++){
       const p=mount(id,nav,pose(i));
       assert(p);checkExit(nav,newRide(id,p));

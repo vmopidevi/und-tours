@@ -3,7 +3,8 @@
 // the visitor only. A sheet on the ground shows that outline, softened with
 // distance, and only where the campus is not already in shade.
 const suns=[[-150,148,175,.62],[125,257,159,.60],[-245,39,70,.34]];
-export function groundShadow(T,renderer,scene){
+export function groundShadow(T,renderer,scene,floor=()=>0){
+  const tip=new T.Vector3(),up=new T.Vector3(0,1,0),lie=new T.Quaternion();
   const size=512,target=new T.WebGLRenderTarget(size,size,{depthBuffer:true,generateMipmaps:false});
   const eye=new T.OrthographicCamera(-3,3,3,-3,.1,40),flat=new T.MeshBasicMaterial({color:0xffffff}),clear=new T.Color(),dir=new T.Vector3(),mat=new T.Matrix4();
   const U={outline:{value:target.texture},toEye:{value:mat},strength:{value:.6},spot:{value:new T.Vector4()},foot:{value:new T.Vector3(.3,.3,.5)},texel:{value:1/size}};
@@ -43,7 +44,8 @@ export function groundShadow(T,renderer,scene){
       }
       // One sheet from under the figure to the tip of its shadow.
       const sx=-dir.x/Math.hypot(dir.x,dir.z),sz=-dir.z/Math.hypot(dir.x,dir.z);
-      sheet.position.set(at.x+sx*long/2,at.y+.024,at.z+sz*long/2);sheet.rotation.set(0,Math.atan2(sx,sz),0);sheet.scale.set(2*half+1,1,long+2*r+1);sheet.updateMatrixWorld(true);
+      const e=.6,gx=at.y<0?(floor(at.x+e,at.z)-floor(at.x-e,at.z))/2/e:0,gz=at.y<0?(floor(at.x,at.z+e)-floor(at.x,at.z-e))/2/e:0; // on the slope it lies along the ground
+      sheet.position.set(at.x+sx*long/2,at.y+.024+(gx*sx+gz*sz)*long/2,at.z+sz*long/2);sheet.rotation.set(0,Math.atan2(sx,sz),0);if(gx||gz)sheet.quaternion.premultiply(lie.setFromUnitVectors(up,tip.set(-gx,1,-gz).normalize()));sheet.scale.set(2*half+1,1,long+2*r+1);sheet.updateMatrixWorld(true);
       U.spot.value.set(at.x,at.z,at.yaw,0);
       if(at.id==='cart')U.foot.value.set(.78,1.42,.62);else if(at.id==='scooter')U.foot.value.set(.2,.72,.45);else U.foot.value.set(.36,.33,.5);
     }};

@@ -15,9 +15,10 @@ import {light} from './light.mjs';
 import {water} from './water.mjs';
 import {details} from './detail.mjs';
 import {field} from './field.mjs';
-import {navigation,pose,standAt,advance,glide,places,placeLabel,landAt,bounds,openHeading,pins,rise,mapPoint,worldPoint,flyMin,clamp,floor,pull} from './navigation.mjs';
+import {navigation,pose,standAt,advance,glide,places,placeLabel,landAt,outside,openHeading,pins,rise,mapPoint,worldPoint,flyMin,clamp,floor,pull} from './navigation.mjs';
 
 import {BASILICA,memorialApproach} from './landmark-plan.mjs';
+import {stairAt} from './terrain.mjs';
 import {adaptive} from './adaptive.mjs';
 import {readout,wanted as timed} from './perf.mjs';
 import {modes,modeFor,modeOf,pick,driving,mph,seesSelf,readEyes,viewKey} from './modes.mjs';
@@ -257,8 +258,8 @@ function explain(t,dt,push,yaw,speed){
   if(!push||speed>.35){halted=0;return}
   halted+=dt;if(halted<.35||t-toldAt<7000)return;
   const ux=Math.sin(yaw)*push,uz=-Math.cos(yaw)*push,x=p.x+ux*2.6,z=p.z+uz*2.6;
-  if(x<bounds.west||x>bounds.east||z<bounds.north||z>bounds.south){toldAt=t;say('This is as far as the walk goes for now.',3200)}
-  else if(p.ride&&[1.2,2,2.8,3.6].some(d=>floor(p.x+ux*d,p.z+uz*d)>.01)&&floor(p.x,p.z)<.01){toldAt=t;say(p.ride==='cart'?'The cart can’t climb this. Get off and walk up.':'Steps ahead. Get off and walk up.',3600)}
+  if(outside(x,z)){toldAt=t;say('This is as far as the walk goes for now.',3200)}
+  else if(p.ride&&[1.2,2,2.8,3.6].some(d=>floor(p.x+ux*d,p.z+uz*d)>.01||stairAt(p.x+ux*d,p.z+uz*d))&&floor(p.x,p.z)<.01){toldAt=t;say(p.ride==='cart'?'The cart can’t take this. Get off and walk.':'Steps ahead. Get off and walk.',3600)}
 }
 function jump(i){
   if(!Number.isInteger(i)||!places[i])return;

@@ -4,12 +4,15 @@ import {furniture} from './furniture.mjs';
 import {addSorin} from './sorin.mjs';
 import {sacredHeart} from './memorial.mjs';
 import {dusk} from './dusk.mjs';
+import {walkProps} from './grotto-walk.mjs';
 import * as T from 'three';
+import {random} from './ground.mjs';
 // The third argument is the tree list from grove.mjs: [x,z,height,radius]. It
 // decides where October's leaves have gathered.
 export function details(scene,land,trees=[]){const cover=land.cover;land.plants=planting(scene,cover,land);for(const [x,z,h,r] of trees)if(Math.abs(x)<165&&z>-100&&z<300){cover.leaves(x,z,r*1.65,h>8?.80:.12);cover.shade(x,z,h>8?2.3:1.1,h>8?.62:.5)}weight(cover);const heads=[],solids=land?.solids||[];const batches={},o=new T.Object3D();const shapes={post:new T.CylinderGeometry(1,1,1,12),ball:new T.SphereGeometry(1,10,8),rock:boulder(),box:new T.BoxGeometry()};
-function put(k,color,x,y,z,w,h,d,ry=0,rz=0){o.position.set(x,y,z);o.rotation.set(0,ry,rz,'YXZ');o.scale.set(w,h,d);o.updateMatrix();(batches[k]??=[]).push([o.matrix.clone(),new T.Color(color)])}
-const first=solids.length;furniture(put,shapes,solids,heads);for(const [x,z,r] of solids.slice(first))cover.shade(x,z,r+.52,r<.3?.78:.5);gardens(scene,put,land);
+// put.base: height of the ground a piece stands on.
+put.base=0;function put(k,color,x,y,z,w,h,d,ry=0,rz=0){o.position.set(x,y+put.base,z);o.rotation.set(0,ry,rz,'YXZ');o.scale.set(w,h,d);o.updateMatrix();(batches[k]??=[]).push([o.matrix.clone(),new T.Color(color),put.base])}
+const first=solids.length;walkProps(put,solids,furniture(put,shapes,solids,heads),random);for(const [x,z,r] of solids.slice(first))cover.shade(x,z,r+.52,r<.3?.78:.5);gardens(scene,put,land);
 sacredHeart(scene,land);addSorin(scene,land);land.plants.finish();land.pave();
 // Lamps, benches and stones become plain meshes, one per stretch of the quad,
 // with a single material. The lamp glass carries its glow as an attribute.
@@ -18,8 +21,8 @@ mat.onBeforeCompile=s=>{s.uniforms.glow=glow;s.vertexShader='attribute float lit
 s.fragmentShader='uniform float glow;varying float vLit;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.539,.117)*glow*vLit;')};
 const stretches=new Map(),V=new T.Vector3(),N=new T.Matrix3();
 for(const [k,arr] of Object.entries(batches)){const g=shapes[k],p=g.attributes.position,n=g.attributes.normal,ix=g.index?.array??Array.from({length:p.count},(_,i)=>i);
-for(const [m,c] of arr){const id=Math.floor(m.elements[14]/95);let s=stretches.get(id);if(!s)stretches.set(id,s={position:[],normal:[],color:[],lit:[],index:[]});const first=s.lit.length;N.getNormalMatrix(m);
-for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i).applyMatrix4(m);s.position.push(V.x,V.y,V.z);V.fromBufferAttribute(n,i).applyMatrix3(N).normalize();s.normal.push(V.x,V.y,V.z);const low=k==='rock'?.62+.38*Math.min(1,Math.max(0,s.position.at(-2)/.30)):.50+.50*Math.min(1,Math.max(0,s.position.at(-2)/.42));s.color.push(c.r*low,c.g*low,c.b*low);s.lit.push(k==='lamp'?1:0)}for(const i of ix)s.index.push(first+i)}}
+for(const [m,c,base] of arr){const id=Math.floor(m.elements[14]/95);let s=stretches.get(id);if(!s)stretches.set(id,s={position:[],normal:[],color:[],lit:[],index:[]});const first=s.lit.length;N.getNormalMatrix(m);
+for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i).applyMatrix4(m);s.position.push(V.x,V.y,V.z);V.fromBufferAttribute(n,i).applyMatrix3(N).normalize();s.normal.push(V.x,V.y,V.z);const low=k==='rock'?.62+.38*Math.min(1,Math.max(0,(s.position.at(-2)-base)/.30)):.50+.50*Math.min(1,Math.max(0,(s.position.at(-2)-base)/.42));s.color.push(c.r*low,c.g*low,c.b*low);s.lit.push(k==='lamp'?1:0)}for(const i of ix)s.index.push(first+i)}}
 for(const s of stretches.values()){const g=new T.BufferGeometry();for(const [k,n] of [['position',3],['normal',3],['color',3],['lit',1]])g.setAttribute(k,new T.Float32BufferAttribute(s[k],n));g.setIndex(s.index);const mesh=new T.Mesh(g,mat);mesh.name='Lamps and benches';mesh.castShadow=mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh)}
 const pools=dusk(scene,heads);return i=>{pools(i);glow.value=[.16,.03,3.1][i]}}
 // Built things press on the ground: stairs, plinths and the ring wall.

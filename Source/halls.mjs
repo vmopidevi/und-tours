@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {toWorld} from './campus.mjs';
+import {grade} from './terrain.mjs';
 
 // All lengths in metres. Geometry is batched by finish and district, not by bay.
 export function addHalls(scene,geo){
@@ -312,6 +313,7 @@ export function addHalls(scene,geo){
  }
  const S='Sorin Hall',W='Walsh Hall',A='Washington Hall',L='LaFortune Student Center';
  for(const {properties:p,geometry} of geo.features){
+  const marks=new Map([...batches].map(([k,b])=>[k,b.p.length]));
   const tower=p.osm==='way/1185999646',name=p.name||'',stadium=name==='Notre Dame Stadium';
   if((p.layer!=='building'&&!tower)||['Main Building','Basilica of the Sacred Heart'].includes(name)||p.osm==='relation/16131680'||p.osm==='relation/16131678')continue;
   const rings=geometry.coordinates.map((coords,i)=>{
@@ -446,6 +448,12 @@ export function addHalls(scene,geo){
     panel(g,i*1.96,9+j*2.15,.29,1.98,2.16,colors[Math.floor(random()*colors.length)]);
    }
   }
+  // On falling ground a hall stands level with its highest side. A plain stone
+  // basement, an estimate, closes the gap down to the ground on the others.
+  const drop=Math.max(...rings[0].map(([x,z])=>grade(x,z)));
+  if(drop)for(const [k,b] of batches)for(let i=(marks.get(k)||0)+1;i<b.p.length;i+=3)b.p[i]+=drop;
+  for(const r of rings)for(let j=0;j<r.length;j++){const a=r[j],b=r[(j+1)%r.length],f=edge(a,b),len=dist(a,b),n=Math.ceil(len/6);
+   for(let i=0;i<n;i++){const u=at(f,len*i/n,0),v=at(f,len*(i+1)/n,0),y=Math.min(grade(u[0],u[1]),grade(v[0],v[1]));if(y<drop-.4)panel(at(f,len*(i+.5)/n,0),0,y-.4,.02,len/n+.02,drop-y+.4,0xbcaa84)}}
  }
  const materials={};
  for(const {mat,p,c,uv,ix,district} of batches.values()){

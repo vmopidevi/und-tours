@@ -12,7 +12,8 @@ import {setup} from './campus.mjs';
 import {BASILICA,MAIN,memorialHalfWidth} from './landmark-plan.mjs';
 import {chase} from './extras/chase.mjs';
 import {run as rideTests} from './rides-check.mjs';
-import {navigation,pose,standAt,placeLabel,landAt,advance,glide,speed,eye,floor,places,mapPoint,worldPoint,flyMin,rise,openHeading,pins} from './navigation.mjs';
+import {grade,flights,half,stairAt} from './terrain.mjs';
+import {navigation,pose,standAt,placeLabel,landAt,advance,glide,speed,eye,floor,places,mapPoint,worldPoint,flyMin,rise,openHeading,pins,outside} from './navigation.mjs';
 // Canvas paint is irrelevant, but call the actual generators so seeded draws,
 // tree rejection, props and model transforms are identical to the browser.
 const brush=new Proxy({getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
@@ -159,6 +160,34 @@ export function run(geo,only='',which){
   }
   const south=setup(geo).route.map(([x,,z])=>[x,z]);
   const way=[...south,[-2.6,127.6],[-3.5,124.6],[-3.5,121.6],[-2.5,118.7],[-.3,115.9],[1.3,114.9],[3.5,114],[5.8,113.6],[4,78],[2.3,39.1],[2,22],[2,19]];
+  // The walk down to the Grotto. Both paths reach the paving and come back up
+  // the steps, and eye height follows the ground without a jolt.
+  const foot=[[-123.2,-4.2],[-121.5,-9],[-122,-15]],southWay=[[-79,5.5],[-84.3,8.6],[-89.8,10.9],[-93.3,10.5],[-113.1,4.3],flights[1].b,flights[1].a,...foot];
+  const northWay=[[-76,-37],[-95.7,-43],[-103.8,-38.8],flights[0].b,flights[0].a,[-114.1,-34],[-118.7,-32.3],[-123,-25],...foot.slice(1).reverse()];
+  for(const [name,route] of [['south path to the Grotto',southWay],['north path to the Grotto',northWay]]){
+    const end=walk(name,route);assert(end.y-eye<-6&&end.y-eye>-6.8,name+' ends at '+(end.y-eye));walk(name+' back',route.slice().reverse());
+    assert.equal(placeLabel({...end,yaw:0}),'Path to the Grotto');
+    for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.ceil(Math.hypot(c-a,d-b)/.1);let y=floor(a,b);
+      for(let k=1;k<=n;k++){const h=floor(a+(c-a)*k/n,b+(d-b)*k/n);assert(Math.abs(h-y)<.06,`${name}: floor jumps ${(h-y).toFixed(3)} m`);y=h}}
+  }
+  // The rails stop a visitor from walking off the side of the steps, and the
+  // bank never comes up through the treads.
+  for(const f of flights){
+    const dx=(f.b[0]-f.a[0])/f.run,dz=(f.b[1]-f.a[1])/f.run,at=(d,q)=>[f.a[0]+dx*d-dz*q,f.a[1]+dz*d+dx*q];
+    for(const q of [-1,1]){assert(blocked(...at(f.run/2,q*half)),'open side on the steps');
+      const p=move({x:at(f.run/2,0)[0],z:at(f.run/2,0)[1]},-dz*q*4,dx*q*4);assert(stairAt(p.x,p.z),'walked through a stair rail')}
+    for(let i=0;i<f.count;i++)for(const q of [-1,-.5,0,.5,1]){const top=f.ya+(i+1)*(f.yb-f.ya)/f.count+.022,g=grade(...at((i+.5)*f.run/f.count,q));assert(g<top,`bank covers a tread by ${(g-top).toFixed(2)} m`)}
+  }
+  // Paving is cut to the slope: walking and drawing use the same ground.
+  scene.updateMatrixWorld(true);const lawn=scene.getObjectByName('Lawn'),sheet=scene.getObjectByName('Ground · walks, courts, beds');
+  for(let x=-149;x<-70;x+=5.3)for(let z=-46;z<20;z+=4.7){
+    ray.ray.origin.set(x,20,z);const [l]=ray.intersectObject(lawn);assert(l&&Math.abs(l.point.y-grade(x,z))<.03,`lawn at ${x},${z}`);
+    const [p]=ray.intersectObject(sheet);if(p)assert(p.point.y-l.point.y>-.001&&p.point.y-l.point.y<.12,`paving is ${(p.point.y-l.point.y).toFixed(3)} m off the lawn at ${x.toFixed(1)},${z.toFixed(1)}`);
+  }
+  for(let x=-80;x<=102;x+=7)for(let z=-47;z<=278;z+=7)assert.equal(grade(x,z),0,'the quad stays level');
+  assert(outside(-130,30)&&!outside(-130,0)&&blocked(-130,30)&&blocked(-151,0));
+  assert(!outside(...safe(-130,30)),'sent out of bounds');
+  for(let x=-149;x<-105;x+=6.1)for(let z=-46;z<60;z+=5.7){const p=pose(3);landAt(p,nav,x,z);assert(!p.flying&&!blocked(p.x,p.z));assert.equal(p.y,eye+floor(p.x,p.z))}
   const portico=walk('south walk to doors',way);assert(Math.abs(portico.y-eye-3.45)<1e-5);
   walk('down steps and south',way.slice().reverse());
   const cross=[[2,19],[2,24],[2.3,39.1],[-30.4,78.8],[-35.9,79.1],[-60.4,80],[-60.7,73.8],[-61.7,70.9],[-61.7,69.1]];

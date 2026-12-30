@@ -1,5 +1,6 @@
 // Pure numbers shared by the landmark models and by walking. No THREE import.
 // Local meters: X east, Y up, Z south.
+import {footing,railed} from './terrain.mjs';
 export const MAIN={
   axis:2, faceOuter:17, faceMid:17.6, faceGable:18.1, dome:[2,-12],
   porch:{x0:-6,x1:10,z0:18.1,z1:22.4,y:3.45},
@@ -32,7 +33,8 @@ export function memorialHalfWidth(x){
 export function memorialApproach(x,z){
   return x>m.wallX-5&&x<=-24&&Math.abs(z-m.axisZ)<8;
 }
-// Floor height above the lawn. Smooth ramp on the stair so eye height never jolts.
+// Floor height against the quad's lawn, below 0 on the way down to the Grotto.
+// Smooth ramp on the stair so eye height never jolts.
 export function landmarkSurface(x,z){
   const {porch:p,stair:s}=MAIN;
   if(x>s.x0-.02&&x<s.x1+.02&&z>=s.z0&&z<s.z1) return p.y*(s.z1-z)/(s.z1-s.z0);
@@ -44,11 +46,12 @@ export function landmarkSurface(x,z){
     const u=(x-BASILICA.axis)/((b.x1-b.x0)/2);
     return Math.max(0,Math.min(b.count,(b.z1-z-b.bow*u*u)/((b.z1-b.z0)/b.count)))*b.rise;
   }
-  return 0;
+  return footing(x,z);
 }
 // true blocks, false opens (overrides the map polygon), null uses the map polygon.
 export function landmarkBlocked(x,z){
   const {porch:p,stair:s,cheek}=MAIN, r=.32;
+  if(railed(x,z))return true;
   // The step-free east ramp narrows into a splayed portal. Block the
   // piers and both sides of each rail but leave the centerline walkable.
   const across=Math.abs(z-m.axisZ);

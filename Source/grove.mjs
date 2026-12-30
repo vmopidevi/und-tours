@@ -3,6 +3,7 @@ import {treeline} from './treeline.mjs';
 import * as T from 'three';
 import {mapTexture,random,gridded} from './ground.mjs';
 import {tex} from './materials.mjs';
+import {grade} from './terrain.mjs';
 import {RING} from './sacred-heart-plaza.mjs';
 import {sprays,canopyMaterial,lod,lodGLSL,spread} from './foliage.mjs';
 const tau=2*Math.PI,golden=2.399963;
@@ -93,9 +94,21 @@ export function grove(scene,land){
    moved.push([t.x,t.z,x,z]);const T=trees.find(a=>a[0]===t.x&&a[1]===t.z);T[0]=t.x=x;T[1]=t.z=z;return}
  });
  scene.userData.movedTrees=moved;
+ // The corner that falls to the Grotto is planted again by itself, at the end,
+ // so no tree on the quad changes. Trees stay where they were, except on the
+ // paving, the steps and the bank, where photographs show tall evergreens, a
+ // great sycamore on the left, and open ground. Sizes and places are estimates.
+ const slope=t=>t.x>-172&&t.x<(t.z<13?-93:-108)&&t.z>-61&&t.z<42,again=[];
+ forest.forEach(t=>{if(!slope(t))return;t.gone=true;const {x,z}=t,i=trees.findIndex(a=>a[0]===x&&a[1]===z);
+  if(x>-139&&x<-96&&z>-37&&z<4||clearance(x,z)<t.h*.0205+.5){trees.splice(i,1);t.off=true}else again.push({...t,gone:false,habit:t.habit==='conifer'?'round':t.habit})});
+ again.push({x:-119,z:-28.6,h:25,r:7.6,color:0xb69c30,habit:'tall',own:{fork:8,dens:.7}});
+ const firs=[[-103.2,-31.8,14,3.6],[-106.4,-27.4,9.5,2.7],[-102,-24.6,19,4.4],[-105.6,-19.6,12,3.2],[-100.4,-17.4,21,4.6],[-104.4,-12.6,15.5,3.7],[-105.2,-5.2,11,3],[-100.8,-7.6,18,4.2],[-97.4,-30,17,4],[-95.6,-12.4,14,3.6],[-98.6,-36,10,2.9]];
+ again.push(...firs.map(([x,z,h,r])=>({x,z,h,r,habit:'conifer'})));
+ again.push({x:-99,z:-1.4,h:13,r:4.2,color:0x778335,habit:'open'},{x:-108.6,z:-31.4,h:8,r:2.8,color:0xb0411b,habit:'vase'},{x:-96.4,z:-22.6,h:17,r:5,color:0x9d932f,habit:'tall'});
+ trees.push(...again.slice(again.findIndex(t=>t.own?.fork===8)).map(({x,z,h,r})=>[x,z,h,r]));
  // Geometry draws from its own sequence. Planting positions above never move.
- const cells=new Map(),stands=new Map(),Q=random(77123);
- function cell(x,z){const key=Math.floor(x/CELL)+','+Math.floor((z-18)/CELL);let c=cells.get(key);if(!c)cells.set(key,c={leaf:[],wood:[]});return c}
+ let Q=random(77123),ghost=false;const cells=new Map(),stands=new Map();
+ function cell(x,z){if(ghost)return {leaf:[],wood:[]};const key=Math.floor(x/CELL)+','+Math.floor((z-18)/CELL);let c=cells.get(key);if(!c)cells.set(key,c={leaf:[],wood:[]});return c}
  // Card frame straight from a facing direction and a roll, or a given axis.
  function card(list,x,y,z,nx,ny,nz,roll,w,h,rank,cx,cy,cz,r,g,b,pick,ax,ay,az){
   let l=1/Math.hypot(nx,ny,nz);nx*=l;ny*=l;nz*=l;
@@ -108,6 +121,7 @@ export function grove(scene,land){
  }
  // One piece from root flare to leader. The flare stops short of any paving.
  function trunk(x,z,R,H,lx,lz,phase,flare=1){ // lx, lz: metres the tip leans
+  if(ghost)return;
   const key=Math.floor(x/STAND)+','+Math.floor(z/STAND);if(!stands.has(key))stands.set(key,[]);
   const k=Math.min(flare,clamp((clearance(x,z)-R-.03)/(1.25*R))),c=Math.cos(phase)*R,s=Math.sin(phase)*R;
   stands.get(key).push([0,c,0,-s,0,lx,H,lz,0,s,0,c,0,x,-.04,z,1,1,1,1,k,phase,R]);
@@ -123,17 +137,18 @@ export function grove(scene,land){
   const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);let p=a;
   for(let i=1;i<=n;i++){const f=i/n,k=i<n?L*.16:0,q=[mix(a[0],b[0],f)+(Q()-.5)*k,mix(a[1],b[1],f)-Math.sin(f*Math.PI)*L*.09+(Q()-.5)*k*.6,mix(a[2],b[2],f)+(Q()-.5)*k];limb(list,p,q,r*Math.pow(taper,i-1),Math.min(.84,rank+.1*(i-1)),cx,cy,cz);if(i===n)list.at(-1)[23]=1;p=q}
  }
- const casts=[],mulch=[],flat=(list,x,y,z,w,h,roll=0)=>{o.position.set(x,y,z);o.rotation.set(-Math.PI/2,0,roll,'YXZ');o.scale.set(w,h,1);o.updateMatrix();list.push(o.matrix.clone())};
+ const casts=[],mulch=[],flat=(list,x,y,z,w,h,roll=0)=>{const g=grade(x,z);if(ghost||g&&w>3)return; // a wide disc cannot follow a slope
+  o.position.set(x,y+g,z);o.rotation.set(-Math.PI/2,0,roll,'YXZ');if(g){const e=.4,a=(grade(x+e,z)-grade(x-e,z))/2/e,b=(grade(x,z+e)-grade(x,z-e))/2/e;o.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(up,new T.Vector3(-a,1,-b).normalize()))}o.scale.set(w,h,1);o.updateMatrix();list.push(o.matrix.clone())};
  function base(x,z,r){flat(casts,x,.008,z,4.6*r,4.6*r);flat(casts,x,.013,z,2.9,2.9);flat(mulch,x,.023,z,1.12+Q()*.5,1.14+Q()*.44,Q()*tau)}
  const tint=new T.Color();
- for(const tree of forest){
-  const {x,z,h,r,color,habit,own}=tree;if(habit==='conifer')continue;
-  const form={...habits[habit],...own},near=inWalk(x,z),batch=cell(x,z),ramp=palette.get(color),W=batch.wood,F=batch.leaf,young=clamp((h-4)/9);
+ function grow(tree){
+  const {x,z,h,r,color,habit,own}=tree;if(habit==='conifer')return;ghost=!!tree.gone;
+  const form={...habits[habit],...own},near=tree.near||inWalk(x,z),batch=cell(x,z),ramp=palette.get(color),W=batch.wood,F=batch.leaf,young=clamp((h-4)/9);
   const clear=own?own.fork:Math.min(h*.36,near?mix(form.fork[0],form.fork[1],Q()):h*.2),tall=h-clear,phase=Q()*tau,cy=clear+tall*.44;
   // Trees lean out of a stronger neighbour's shade and grow into open light.
   // Only the stronger of two reaches over, so crowns overlap unevenly.
   const beside=[];let leanX=(Q()-.5)*2*form.lean*young,leanZ=(Q()-.5)*2*form.lean*young;
-  for(const o of forest){const d=Math.hypot(o.x-x,o.z-z);if(!d||d>(r+o.r)*1.05)continue;const c=1-d/((r+o.r)*1.05),weak=o.h+o.r*1.3>h+r*1.3;beside.push([Math.atan2(o.z-z,o.x-x),weak?-1.05*c:.22*c]);if(weak){leanX-=(o.x-x)/d*c*1.5;leanZ-=(o.z-z)/d*c*1.5}}
+  for(const o of forest){const d=Math.hypot(o.x-x,o.z-z);if(!d||!tree.gone&&o.off||d>(r+o.r)*1.05)continue;const c=1-d/((r+o.r)*1.05),weak=o.h+o.r*1.3>h+r*1.3;beside.push([Math.atan2(o.z-z,o.x-x),weak?-1.05*c:.22*c]);if(weak){leanX-=(o.x-x)/d*c*1.5;leanZ-=(o.z-z)/d*c*1.5}}
   const lop=.07+.13*Q(),around=a=>{let k=1+lop*Math.sin(2*a+phase*3)+.09*Math.sin(3*a+phase*5);for(const [b,w] of beside)k+=w*Math.pow(Math.max(0,Math.cos(a-b)),1.6);return clamp(k,.42,1.3)};
   const wide=t=>r*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(clamp(t,.012,.995),form.peak))),form.full);
   const spine=y=>{const t=y/h,b=.11*Math.min(1,y/3);return [x+leanX*t+Math.sin(y*.55+phase)*b,y,z+leanZ*t+Math.cos(y*.47+phase)*b]};
@@ -178,6 +193,7 @@ export function grove(scene,land){
    card(F,X,Y,Z,ox/r*.6+(Q()-.5)*.9,.55+(Q()-.5)*.8,oz/r*.6+(Q()-.5)*.9,0,size,size,((made*.6180339887+seed)%1)*top,x,cy,z,tint.r*shade,tint.g*shade,tint.b*shade,(made*5+(made>>3))%3,ax,ay,az);
   }
  }
+ for(const tree of forest)grow(tree);ghost=false;
  // Spruces. Boughs leave the stem in whorls, sag, then lift at the tip, and the
  // lowest rest on the grass. Every bough carries shoots along its whole length.
  function spruce(x,z,h,r,lit,dim,fine){
@@ -198,7 +214,7 @@ export function grove(scene,land){
  // solid to a visitor, as are the evergreens below.
  {const x=-29.4,z=68.6,h=8.6,r=2.15;land.solids?.push([x,z,r*.9]);trees.push([x,z,h,r]);spruce(x,z,h,r,new T.Color(0x9fbcc0),new T.Color(0x3c5c5c),true)}
  // Dark conifers among the estimated trees beyond the walk (quad-aerial.jpg).
- for(const {x,z,h,r,habit} of forest)if(habit==='conifer'){const k=Q();spruce(x,z,h,r,new T.Color(k<.3?0x7f9c98:0x5f7a48),new T.Color(k<.3?0x35504e:0x24382a),false)}
+ for(const {x,z,h,r,habit,gone} of forest)if(habit==='conifer'){const k=Q();ghost=!!gone;spruce(x,z,h,r,new T.Color(k<.3?0x7f9c98:0x5f7a48),new T.Color(k<.3?0x35504e:0x24382a),false)}
  // Narrow dark evergreens in the corners beside the Basilica tower, foliage to
  // the ground as in basilica-angle.jpg. The species (arborvitae) and heights
  // are estimates. A fourth stood in the middle of the west side walk.
@@ -210,6 +226,8 @@ export function grove(scene,land){
    card(F,x+ca*q,y,z+sa*q,ca,.35,sa,0,len*.86,len,(j*.618034)%1,x,h*.42,z,tint.r,tint.g,tint.b,5+j%2,ca*.42+(Q()-.5)*.3,1,sa*.42+(Q()-.5)*.3);
   }
  }
+ ghost=false;Q=random(4471);
+ for(const t of again){t.near=t.x>-160;if(t.habit==='conifer')spruce(t.x,t.z,t.h,t.r,new T.Color(0x5f7a48),new T.Color(0x24382a),true);else grow(t)}
  // One bent card, four triangles, so a spray is never a flat sheet.
  const quad=new T.BufferGeometry(),ups=n=>new T.Float32BufferAttribute(Array(n).fill([0,0,1]).flat(),3);
  quad.setAttribute('position',new T.Float32BufferAttribute([-.5,-.5,-.07,.5,-.5,.05,.5,.5,-.07,-.5,.5,.05,0,0,.12],3));quad.setAttribute('normal',ups(5));
@@ -242,7 +260,7 @@ export function grove(scene,land){
   if(!list.length)return;list.sort((a,b)=>a[0]-b[0]);
   const n=list.length,g=new T.BufferGeometry();for(const k of ['position','normal','uv'])g.setAttribute(k,geometry.attributes[k]);g.setIndex(geometry.index);
   const crown=new Float32Array(n*4),color=new Float32Array(n*3),ranks=new Float32Array(n),mesh=new T.InstancedMesh(g,material,n),M=mesh.instanceMatrix.array,box=new T.Box3(),v=new T.Vector3();
-  for(let i=0;i<n;i++){const a=list[i];for(let j=0;j<16;j++)M[i*16+j]=a[j+1];for(let j=0;j<3;j++){color[i*3+j]=a[17+j];crown[i*4+j]=a[20+j]}crown[i*4+3]=ranks[i]=a[0];box.expandByPoint(v.set(a[20],a[21],a[22]))}
+  for(let i=0;i<n;i++){const a=list[i],g=material===stem?grade(a[13],a[15]):grade(a[20],a[22]);a[14]+=g;if(material!==stem)a[21]+=g;for(let j=0;j<16;j++)M[i*16+j]=a[j+1];for(let j=0;j<3;j++){color[i*3+j]=a[17+j];crown[i*4+j]=a[20+j]}crown[i*4+3]=ranks[i]=a[0];box.expandByPoint(v.set(a[20],a[21],a[22]))}
   g.setAttribute('crown',new T.InstancedBufferAttribute(crown,4));if(material===leaves)mesh.instanceColor=new T.InstancedBufferAttribute(color,3);if(material!==stem)g.setAttribute('pick',new T.InstancedBufferAttribute(new Float32Array(list.map(a=>a[23]||0)),1));
   mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=true;mesh.computeBoundingSphere();mesh.boundingSphere.radius+=1;
   // Shadows are baked once per light. They always see the whole tree,
