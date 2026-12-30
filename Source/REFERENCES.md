@@ -50,3 +50,20 @@ No photographs are included. Colors were read from period photographs and are es
   * Body, targets, skeleton, weights: MakeHuman, https://github.com/makehumancommunity/makehuman (LICENSE.md, section C).
   * Clothes, hair, skins, eyes, eyebrows, lashes: MakeHuman system assets, https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
   * Motion: Universal Animation Library Standard by Quaternius, https://quaternius.com/packs/universalanimationlibrary.html
+
+## The walk down to the Grotto
+
+No photographs are included. The Grotto itself is not built yet.
+
+Measured:
+
+* Ground heights: USGS 3D Elevation Program (public domain), https://www.usgs.gov/3d-elevation-program , sampled every 5 m in the north-west corner, 20 m around Saint Mary's Lake and 40 m beyond it. The quad is taken as level at 223.3 m; the paving in front of the Grotto lies about 6.4 m lower and the lake 7.9 m lower.
+* Paths, steps and the lake outline: OpenStreetMap, in `data/core.geojson`.
+
+Seen in photographs or described, with sizes and exact positions estimated:
+
+* Mixed cut-stone paving, wider north steps with a railing on both sides, new benches (2019): https://facilities.nd.edu/news/paver-project-at-the-grotto-is-complete/
+* Paving, benches, trees on the bank: https://commons.wikimedia.org/wiki/File:Notre_Dame_grotto.jpg and https://commons.wikimedia.org/wiki/File:Lourdes_Grotto_at_University_of_Notre_Dame_in_Indiana.jpg
+* Lamps along the approach: https://commons.wikimedia.org/wiki/File:Grotto_University_of_Notre_Dame_Spring.jpg
+
+Estimated: the outline of the paving, the boulder-edged beds, the number and height of risers, the railings, the place, kind and size of every tree on the bank, the ground under the future Grotto, the first metre of fall beside the quad, and the plain stone basements under the simple halls that stand on the slope.
