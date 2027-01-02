@@ -1,5 +1,6 @@
 import {courts} from './courts.mjs';
 import {forecourt} from './grotto-walk.mjs';
+import {grottoGround} from './grotto.mjs';
 import {lawnGeometry,drape} from './slope.mjs';
 import {shadeGround} from './contact.mjs';
 import {lawnUniforms,turf,surfaces,meadow,KIND} from './lawn.mjs';
@@ -132,7 +133,7 @@ export function ground(scene,geo){const blocks=[],paths=[],trees=[],S=sheet();
  for(const [a,b] of [[42.1,75.33],[78.38,111.82]]){const n=24,at=(i,s)=>{const q=Math.min(b-1e-4,Math.max(a+1e-4,a+(b-a)*i/n)),w=northHalf(q);return [[northWalk(q)+s*w,q],[q,s*w,w]]},pieces=[];
   for(let i=0;i<n;i++){const [p,q,r,s]=[at(i,-1),at(i,1),at(i+1,-1),at(i+1,1)];for(const t of [[p,q,s],[p,s,r]])pieces.push({poly:t.map(v=>v[0]),at:t.map(v=>v[1])})}
   S.lay(KIND.paver,pieces);cover.hard([...Array(n+1)].map((_,i)=>at(i,-1)[0]).concat([...Array(n+1)].map((_,i)=>at(n-i,1)[0])))}
- courts({S,KIND,strip,circle,cover,paths,hard});forecourt({S,KIND,cover});
+ courts({S,KIND,strip,circle,cover,paths,hard});forecourt({S,KIND,cover});grottoGround({S,KIND,cover,land:{blocks}});
  landing(40.3,75.4,3.6);landing(4,76.8,2.95);landing(2.3,38.9,3.5);
  for(const [a,b,w] of extra){const s=strip(a,b,w);S.lay(KIND.concrete,[{poly:s.poly}]);cover.hard(s.poly)}
  queue.sort((p,q)=>p.rank-q.rank);

@@ -10,7 +10,13 @@ Engineering notes, newest first. Start with [CONTRIBUTING.md](../CONTRIBUTING.md
 
 **Trees.** Trees on the slope are planted last, with their own random numbers, so no tree on the quad changed.
 
-**Estimates.** See REFERENCES.md for what is measured and what is not. The Grotto itself comes separately.
+**Estimates.** See REFERENCES.md for what is measured and what is not. 
+
+## The Grotto
+
+`grotto-plan.mjs` holds the numbers and `grotto.mjs` builds it. There are no pictures: every stone is its own cut outline with blunted corners, set in a mortar bed. The face is laid round the arch and niche, and the cave in overlapping slabs carried over the roof. The candles' light is baked per stone and turned up at twilight, so no lamps were added to the scene. The railing, kneeler, stands, platform and signs are merged into one mesh; the candles are instanced. The railing blocks visitors except at the openings at each end.
+
+`grotto-walk.mjs` has the paving, flower beds, benches and shrubs around it, `grove.mjs` the trees, and `terrain.mjs` the level floor and the bank behind.
 
 ## V5.1: your character walks with you
 

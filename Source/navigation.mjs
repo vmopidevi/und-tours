@@ -264,6 +264,7 @@ export function placeLabel(p){
   if(p.flying)return [places[4],tall].some(v=>Math.hypot(p.x-v[1],p.z-v[2])<14)?'Dome & Basilica':'God Quad';
   if(memorialApproach(p.x,p.z))return 'War Memorial';
   if(Math.hypot(p.x-5.85,p.z-122.2)<29&&p.z>117)return 'Sacred Heart';
+  if(p.x<-110&&p.z>-25&&p.z<-4)return 'The Grotto';
   if(p.x<-93&&p.z<20)return 'Path to the Grotto';
   if(p.x< -31&&p.z<133)return p.z<75&&facing(2,-5)>.85&&facing(-61.7,45)<.3?'Main Building':'Basilica';
   if(p.z<65&&p.x< -6&&facing(-55,42)>.8&&facing(2,-5)<.7)return 'Basilica';

@@ -99,6 +99,19 @@ X.forEach((x,i)=>Z.forEach((z,j)=>{
  }
  if(all)H[j*X.length+i]+=(sum/all-H[j*X.length+i])*most;
 }));
+// The Grotto's floor is level, from the paving in front to the back of the cave.
+X.forEach((x,i)=>Z.forEach((z,j)=>{
+ const q=ease((8.6-Math.abs(z+14))/2.6)*ease((14.5-Math.abs(x+121))/2.6);if(q)H[j*X.length+i]+=(-6.42-H[j*X.length+i])*q;
+}));
+// The ground in front of the platform beside the rock is laid nearly level too,
+// so its bottom step is one step high all round. An estimate from photographs.
+for(const x of [-122.5,-120,-117.5])H[Z.indexOf(-5)*X.length+X.indexOf(x)]=-6.2;
+// The bank is heaped up behind the rock and on both sides of it, as photographs
+// show, higher than the 5 m survey samples catch. Its height is an estimate.
+X.forEach((x,i)=>Z.forEach((z,j)=>{
+ const u=z+14,d=x+116,n=j*X.length+i;if(Math.abs(u)<4.2&&d<6.2)return;
+ const q=ease((u<0?12.5+u:10.6-u)/5)*ease((d-.4)/3.6)*ease((17-d)/7);if(q)H[n]+=Math.max(0,-.6-H[n])*q;
+}));
 // ---- Height of the ground --------------------------------------------------
 // Each cell is two flat triangles split from its north-west to its south-east
 // corner, exactly as the lawn is drawn, so nothing sinks in or floats.

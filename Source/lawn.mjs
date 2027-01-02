@@ -163,12 +163,13 @@ export function surfaces(herringbone){
  bool walked=vKind<2.5||vKind>5.5;
  vec4 mid=cloud(posXZ,1.3),fine=cloud(posXZ.yx,.21),grit=cloud(posXZ,.052);
  if(vKind>8.5){
-  // Stone slabs in mixed sizes, grey, tan and blue-grey, as laid in 2019.
+  // Stone slabs in mixed sizes, mostly cream and warm grey, with some pink,
+  // a few blue-grey and now and then a rusty one, as laid in 2019.
   vec2 g=posXZ/vec2(1.9,1.5),c=floor(g),f=fract(g);float h=fract(sin(dot(c,vec2(12.98,78.2)))*43758.5),s=.36+.28*h;
   float l=step(s,f.x),t=.34+.32*fract(h*(7.+6.*l)),r=step(t,f.y);
   vec2 lo=vec2(l*s,r*t),hi=vec2(mix(s,1.,l),mix(t,1.,r)),e=min(f-lo,hi-f)*vec2(1.9,1.5);float k=fract(h*31.+l*.37+r*.61),d=min(e.x,e.y);
-  col=k<.45?vec3(.335,.318,.285):k<.75?vec3(.375,.325,.245):vec3(.285,.292,.280);
-  col*=(.86+.28*fract(k*17.))*(1.+.30*(mid.b-.5)+.26*(fine.g-.5))*(.92+.16*grit.r);
+  col=k<.42?vec3(.415,.372,.300):k<.62?vec3(.375,.345,.295):k<.78?vec3(.405,.342,.285):k<.88?vec3(.530,.485,.400):k<.985?vec3(.315,.318,.300):vec3(.400,.300,.195);
+  col*=(.88+.24*fract(k*17.))*(1.+.30*(mid.b-.5)+.26*(fine.g-.5))*(.92+.16*grit.r);
   col=mix(col,vec3(.13,.115,.095),(1.-smoothstep(.006,.011+px,d))*min(1.,.016/px)*.85);
  }else if(vKind<.5||vKind>6.5){
   // Broomed concrete with tooled joints. Kerb and grey court are the same mix.

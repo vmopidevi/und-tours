@@ -53,7 +53,7 @@ No photographs are included. Colors were read from period photographs and are es
 
 ## The walk down to the Grotto
 
-No photographs are included. The Grotto itself is not built yet.
+No photographs are included.
 
 Measured:
 
@@ -66,4 +66,16 @@ Seen in photographs or described, with sizes and exact positions estimated:
 * Paving, benches, trees on the bank: https://commons.wikimedia.org/wiki/File:Notre_Dame_grotto.jpg and https://commons.wikimedia.org/wiki/File:Lourdes_Grotto_at_University_of_Notre_Dame_in_Indiana.jpg
 * Lamps along the approach: https://commons.wikimedia.org/wiki/File:Grotto_University_of_Notre_Dame_Spring.jpg
 
-Estimated: the outline of the paving, the boulder-edged beds, the number and height of risers, the railings, the place, kind and size of every tree on the bank, the ground under the future Grotto, the first metre of fall beside the quad, and the plain stone basements under the simple halls that stand on the slope.
+Estimated: the outline of the paving, the boulder-edged beds, the number and height of risers, the railings, the place, kind and size of every tree on the bank, the ground under the Grotto, the first metre of fall beside the quad, and the plain stone basements under the simple halls that stand on the slope.
+
+## The Grotto of Our Lady of Lourdes
+
+No photographs are included. The rock, statues, railing and candles are made in code (`grotto.mjs`); sizes and places are in `grotto-plan.mjs`.
+
+* Place: OpenStreetMap node 3024495722.
+* History and what is there: https://tour.nd.edu/locations/grotto-of-our-lady-of-lourdes/ and https://m.nd.edu/prospective_students/history_of_nd/stop/stop_3
+* Rock, arch, niche, railing, kneeler, candle stands: https://commons.wikimedia.org/wiki/File:Notre_Dame_grotto.jpg and https://commons.wikimedia.org/wiki/Category:Grotto_of_Our_Lady_of_Lourdes_(Notre_Dame) , with a contributor's own reference photographs, which are not published here.
+
+Seen in photographs, with sizes and exact positions estimated: the openings at both ends of the railing, its ringed crosses, arches and scrolls, the burgundy kneeler on an iron frame, the black boxes, the framed board beside Bernadette, the two plaques, the loudspeaker on top of the rock, the rounded steps with a stone table and reading desk, the slanted sign by the benches, the pink flowers in stone-edged beds, and the trees behind.
+
+Estimated: every dimension (read from photographs against people and the railing, perhaps a quarter out), including the rock's height of about 7 m and the railing's distance of about 5.5 m from it; the pattern of the stones; both figures' features and folds; the number of candles; the details of the ironwork; the height of the bank heaped behind the rock and the level ground in front of the platform; and the kinds, sizes and places of the trees, shrubs and flowers. The plaques, board and sign are blank because their wording is not confirmed. The Tom Dooley statue nearby is not built.

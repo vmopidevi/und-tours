@@ -1,6 +1,7 @@
 // Pure numbers shared by the landmark models and by walking. No THREE import.
 // Local meters: X east, Y up, Z south.
 import {footing,railed} from './terrain.mjs';
+import {fenced} from './grotto-plan.mjs';
 export const MAIN={
   axis:2, faceOuter:17, faceMid:17.6, faceGable:18.1, dome:[2,-12],
   porch:{x0:-6,x1:10,z0:18.1,z1:22.4,y:3.45},
@@ -51,7 +52,7 @@ export function landmarkSurface(x,z){
 // true blocks, false opens (overrides the map polygon), null uses the map polygon.
 export function landmarkBlocked(x,z){
   const {porch:p,stair:s,cheek}=MAIN, r=.32;
-  if(railed(x,z))return true;
+  if(railed(x,z)||fenced(x,z))return true;
   // The step-free east ramp narrows into a splayed portal. Block the
   // piers and both sides of each rail but leave the centerline walkable.
   const across=Math.abs(z-m.axisZ);
