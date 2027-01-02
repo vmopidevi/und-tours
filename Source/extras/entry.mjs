@@ -15,7 +15,7 @@ export async function open({T,scene,cam,renderer,nav,floor,onPath,calm,panel,cha
   const me=await (arriving??arrive(T,renderer)),stage=new T.Group();stage.name='Visitor';scene.add(stage);stage.add(me.root);me.root.visible=false;
   // Where the character panel begins, from -1 at the left of the screen to 1.
   const edge=()=>{const b=panel.getBoundingClientRect?.();return b?.width&&b.left>innerWidth*.2?b.left/innerWidth*2-1:null};
-  const shadow=groundShadow(T,renderer,scene),lens=chase({nav,floor,calm,edge});
+  const shadow=groundShadow(T,renderer,scene,floor),lens=chase({nav,floor,calm,edge});
   let ride=null,model=null,walking=false,leaving=false,light=0,since=0,outline=false,stride={x:0,z:0,yaw:0,v:0,turn:0},closet=false;
   // Where to step to when the visitor stops with no room behind them.
   let rest=0,goal,faced=0;

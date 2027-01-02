@@ -27,12 +27,12 @@ export function inside(x,z,rings){
   let hit=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [u,v]=r[i],[a,b]=r[j];if((v>z)!==(b>z)&&x<u+(z-v)*(a-u)/(b-v))hit=!hit}
   return hit;
 }
-export const MAP=[464,700],SHARP=2;
+export const MAP=[530,700],SHARP=2;
 const lawn='#304d41';
 export function drawPlan(c,land,trees,p,names=true){
   c.setTransform(SHARP,0,0,SHARP,0,0);c.fillStyle=lawn;c.fillRect(0,0,...MAP);
   const [u,v]=mapPoint(0,0);c.save();c.translate(u,v);c.scale(2,2);paint(c,land,trees);c.restore();
-  c.fillStyle='#fff6da';c.textAlign='center';c.font='bold 22px system-ui';c.fillText('↑ N',416,40);
+  c.fillStyle='#fff6da';c.textAlign='center';c.font='bold 22px system-ui';c.fillText('↑ N',482,40);
   c.font='600 17px system-ui';c.lineWidth=5;c.strokeStyle='#17352ce6';
   // Too small to read on a phone, where the list beside the map names them.
   if(names)for(const [text,x,z] of [['Main Building',2,-7],['Basilica',-61.7,14]]){const at=mapPoint(x,z);c.strokeText(text,...at);c.fillText(text,...at)}

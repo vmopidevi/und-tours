@@ -1,4 +1,4 @@
-import * as T from 'three';import {mapTexture,random} from './ground.mjs';
+import * as T from 'three';import {mapTexture,random} from './ground.mjs';import {sink} from './slope.mjs';
 // The stadium field, and the tree cover that carries the town to the horizon.
 export function field(scene,land=scene.userData.land){
  const tex=mapTexture(1024,(c,s)=>{const W=48.77,L=109.73;c.scale(s/W,s/L);for(let i=0;i<24;i++){c.fillStyle=i%2?'#497941':'#447439';c.fillRect(0,i*L/24,W,L/24+.1)}c.fillStyle='#faf4df';for(let i=0;i<=20;i++){let y=(i+2)*L/24;c.fillRect(0,y-.075,W,.15);if(i%2)continue;let n=50-5*Math.abs(i-10);if(n>0)for(let j of [-1,1]){c.save();c.translate(W/2+j*15,y);c.rotate(j*Math.PI/2);c.textAlign='center';c.textBaseline='middle';c.font='bold 2.3px Arial';c.fillText(n,0,0);c.restore()}}for(let i=0;i<100;i++)for(let x of [1.2,18.1,30.6,47.5])c.fillRect(x-.22,9.145+i*.9144,.44,.083);for(let j=0;j<2;j++){c.save();c.translate(W/2,j?L-4.57:4.57);if(j)c.rotate(Math.PI);c.fillStyle='#182f4e';c.fillRect(-W/2,-4.5,W,9);c.fillStyle='#e3c588';c.textAlign='center';c.textBaseline='middle';c.font='bold 5px Georgia';c.fillText('NOTRE DAME',0,0);c.restore()}c.strokeStyle='#fffdec';c.lineWidth=.52;c.strokeRect(0,0,W,L)});
@@ -25,5 +25,5 @@ export function field(scene,land=scene.userData.land){
  const cards=new T.InstancedMesh(card,woods.material,items.length*2),shade=new T.InstancedMesh(floor.geometry,floor.material,items.length);
  items.forEach(([x,z,h,w],i)=>{c.set(tones[R()*tones.length|0]).multiplyScalar(.68+R()*.42);[R()*.55,1.47+R()*.55].forEach((a,k)=>{o.position.set(x,h*.47,z);o.rotation.set(-.12,a,(R()-.5)*.16,'YXZ');o.scale.set(w*1.12,h*1.16,1);o.updateMatrix();cards.setMatrixAt(2*i+k,o.matrix);cards.setColorAt(2*i+k,c)});
   o.position.set(x,.12,z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(w*.86,w*.74,1);o.updateMatrix();shade.setMatrixAt(i,o.matrix)});
- for(const [m,name] of [[cards,'Distant tree cover'],[shade,'Distant tree shade']]){const full=m.count;m.name=name;m.frustumCulled=false;m.onBeforeRender=(_r,_s,cam)=>{m.count=cam.position.y>14?full:0};scene.add(m)}
+ for(const [m,name] of [[cards,'Distant tree cover'],[shade,'Distant tree shade']]){const full=m.count;m.name=name;sink(m).frustumCulled=false;m.onBeforeRender=(_r,_s,cam)=>{m.count=cam.position.y>14?full:0};scene.add(m)}
 }

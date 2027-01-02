@@ -1,4 +1,5 @@
 import {MAIN,BASILICA,landmarkSurface as floor} from '../landmark-plan.mjs';
+import {stairAt} from '../terrain.mjs';
 
 // Origin halfway between axles. Probes are [right, forward] in metres.
 // The walker's .42 m circles cover the corners as well as the sides.
@@ -23,6 +24,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 // Stair treads are walkable in nav. Expand their plan by one probe radius,
 // including the bowed bottom riser and the cart's exclusion from the ramp.
 function raised(s,x,z){
+  if(stairAt(x,z,.42))return true; // no ride takes the steps to the Grotto
   if(z<stair.z1+.42&&z>porch.z0-.62&&x>porch.x0-.42&&x<porch.x1+.42)
     return z<porch.z1+.42||(x>stair.x0-.44&&x<stair.x1+.44);
   if(z<steps.z1+.42&&z>68.4-.42&&x>steps.x0-.42&&x<steps.x1+.42){
@@ -68,7 +70,7 @@ function departure(s,nav,x,z,yaw){
 }
 export function mount(id,nav,{x,z,yaw}){
   const s=rides[id];
-  if(nav.blocked(x,z)||raised(s,x,z)&&floor(x,z)>0)return null;
+  if(nav.blocked(x,z)||raised(s,x,z)&&(floor(x,z)>0||stairAt(x,z)))return null;
   // Score changes of heading as distance travelled by the nose. Give an
   // exact fit first refusal, including at a dead end with a clear reverse.
   if(departure(s,nav,x,z,yaw)||departure(s,nav,x,z,yaw+Math.PI))return {x,z,yaw};
@@ -203,7 +205,7 @@ function move(r,s,nav,ds,da){
 
 function step(r,h,nav,input,dt,onPath,save){
   const s=rides[r.id],light=s===scooter,throttle=input.throttle||0,steer=input.steer||0;
-  const before=r.v,speed=Math.abs(before),grass=!r.y&&onPath&&!onPath(r.x,r.z);
+  const before=r.v,speed=Math.abs(before),grass=r.y<=0&&onPath&&!onPath(r.x,r.z);
   const cap=(throttle<0?s.reverse:input.boost?s.boost:s.top)*(grass?s.grass:1);
   const target=input.brake?0:throttle*cap;
   const stopping=input.brake||target*before<0;
@@ -244,7 +246,7 @@ function step(r,h,nav,input,dt,onPath,save){
   const lean=light?.416*Math.tanh(lateral/5):0;
   const roll=light?0:-.085*Math.tanh(lateral/8);
   let pitch=accel*(light?.017:.012);
-  if(light&&r.x>m.wallX&&r.x<m.footX+1&&Math.abs(r.z-m.axisZ)<3){
+  if(r.y<0||light&&r.x>m.wallX&&r.x<m.footX+1&&Math.abs(r.z-m.axisZ)<3){
     const dx=Math.sin(r.yaw)*.5*s.wheelbase,dz=-Math.cos(r.yaw)*.5*s.wheelbase;
     pitch+=Math.atan((floor(r.x+dx,r.z+dz)-floor(r.x-dx,r.z-dz))/s.wheelbase);
   }

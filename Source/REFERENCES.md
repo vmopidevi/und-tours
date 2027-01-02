@@ -50,3 +50,32 @@ No photographs are included. Colors were read from period photographs and are es
   * Body, targets, skeleton, weights: MakeHuman, https://github.com/makehumancommunity/makehuman (LICENSE.md, section C).
   * Clothes, hair, skins, eyes, eyebrows, lashes: MakeHuman system assets, https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
   * Motion: Universal Animation Library Standard by Quaternius, https://quaternius.com/packs/universalanimationlibrary.html
+
+## The walk down to the Grotto
+
+No photographs are included.
+
+Measured:
+
+* Ground heights: USGS 3D Elevation Program (public domain), https://www.usgs.gov/3d-elevation-program , sampled every 5 m in the north-west corner, 20 m around Saint Mary's Lake and 40 m beyond it. The quad is taken as level at 223.3 m; the paving in front of the Grotto lies about 6.4 m lower and the lake 7.9 m lower.
+* Paths, steps and the lake outline: OpenStreetMap, in `data/core.geojson`.
+
+Seen in photographs or described, with sizes and exact positions estimated:
+
+* Mixed cut-stone paving, wider north steps with a railing on both sides, new benches (2019): https://facilities.nd.edu/news/paver-project-at-the-grotto-is-complete/
+* Paving, benches, trees on the bank: https://commons.wikimedia.org/wiki/File:Notre_Dame_grotto.jpg and https://commons.wikimedia.org/wiki/File:Lourdes_Grotto_at_University_of_Notre_Dame_in_Indiana.jpg
+* Lamps along the approach: https://commons.wikimedia.org/wiki/File:Grotto_University_of_Notre_Dame_Spring.jpg
+
+Estimated: the outline of the paving, the boulder-edged beds, the number and height of risers, the railings, the place, kind and size of every tree on the bank, the ground under the Grotto, the first metre of fall beside the quad, and the plain stone basements under the simple halls that stand on the slope.
+
+## The Grotto of Our Lady of Lourdes
+
+No photographs are included. The rock, statues, railing and candles are made in code (`grotto.mjs`); sizes and places are in `grotto-plan.mjs`.
+
+* Place: OpenStreetMap node 3024495722.
+* History and what is there: https://tour.nd.edu/locations/grotto-of-our-lady-of-lourdes/ and https://m.nd.edu/prospective_students/history_of_nd/stop/stop_3
+* Rock, arch, niche, railing, kneeler, candle stands: https://commons.wikimedia.org/wiki/File:Notre_Dame_grotto.jpg and https://commons.wikimedia.org/wiki/Category:Grotto_of_Our_Lady_of_Lourdes_(Notre_Dame) , with a contributor's own reference photographs, which are not published here.
+
+Seen in photographs, with sizes and exact positions estimated: the openings at both ends of the railing, its ringed crosses, arches and scrolls, the burgundy kneeler on an iron frame, the black boxes, the framed board beside Bernadette, the two plaques, the loudspeaker on top of the rock, the rounded steps with a stone table and reading desk, the slanted sign by the benches, the pink flowers in stone-edged beds, and the trees behind.
+
+Estimated: every dimension (read from photographs against people and the railing, perhaps a quarter out), including the rock's height of about 7 m and the railing's distance of about 5.5 m from it; the pattern of the stones; both figures' features and folds; the number of candles; the details of the ironwork; the height of the bank heaped behind the rock and the level ground in front of the platform; and the kinds, sizes and places of the trees, shrubs and flowers. The plaques, board and sign are blank because their wording is not confirmed. The Tom Dooley statue nearby is not built.

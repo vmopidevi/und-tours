@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {random} from './ground.mjs';
+import {grade} from './terrain.mjs';
 // Every shrub and flower on the quad is built from one 1024 px leaf atlas and
 // one material. Plants are written into square plots, so most of the garden is
 // culled and a view needs only a few draw calls.
@@ -74,7 +75,7 @@ export function planting(scene,cover,land){
   const k=Math.floor((x+26)/PLOT)+','+Math.floor((z+8)/PLOT);let p=plots.get(k);if(!p)plots.set(k,p={leaf:layer(),core:layer()});return p[kind]}
  const layer=()=>({pos:[],nor:[],uv:[],col:[],idx:[]});
  const rect=(name,flip=false)=>{const i=names.indexOf(name),a=(i%4+.012)/4,b=(i%4+.988)/4,t=((i>>2)+.012)/4,e=((i>>2)+.988)/4;return flip?[b,t,a,e]:[a,t,b,e]};
- function vert(p,x,y,z,nx,ny,nz,s,t,c,k){p.pos.push(x,y,z);p.nor.push(nx,ny,nz);p.uv.push(s,t);p.col.push(c.r*k,c.g*k,c.b*k);return p.pos.length/3-1}
+ function vert(p,x,y,z,nx,ny,nz,s,t,c,k){p.pos.push(x,y+grade(x,z),z);p.nor.push(nx,ny,nz);p.uv.push(s,t);p.col.push(c.r*k,c.g*k,c.b*k);return p.pos.length/3-1}
  // A card centred on (x,y,z) with plane normal m, top direction u. The light
  // sees the smooth plant (n), bent a little toward each corner.
  function card(p,x,y,z,w,h,name,c,base=1,top=1,puff=.42){

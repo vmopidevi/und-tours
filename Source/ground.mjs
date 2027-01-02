@@ -1,4 +1,7 @@
 import {courts} from './courts.mjs';
+import {forecourt} from './grotto-walk.mjs';
+import {grottoGround} from './grotto.mjs';
+import {lawnGeometry,drape} from './slope.mjs';
 import {shadeGround} from './contact.mjs';
 import {lawnUniforms,turf,surfaces,meadow,KIND} from './lawn.mjs';
 import {paverTexture,northWalk,northHalf,RING} from './sacred-heart-plaza.mjs';
@@ -68,7 +71,7 @@ function sheet(){
   raw(kind,pts){for(const [x,y,z] of pts)emit(kind,[x,z],y,[x,z,-1])},
   polygon(kind,pts,y){const p=pts.map(([x,z])=>new T.Vector2(x,z));api.lay(kind,T.ShapeUtils.triangulateShape(p,[]).map(t=>({poly:t.map(i=>pts[i])})),undefined,y)},
   finish(scene,material){
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('lane',new T.Float32BufferAttribute(lane,4));
+   const g=new T.BufferGeometry(),[V,A,N]=drape(v,lane);g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('lane',new T.Float32BufferAttribute(A,4));
    const mesh=new T.Mesh(g,material);mesh.name='Ground · walks, courts, beds';mesh.receiveShadow=true;mesh.renderOrder=400;scene.add(mesh);v.length=lane.length=laid.length=0;cells.clear();if(!scene.userData.land?.planted)walks.length=0;return mesh;
   }
  };
@@ -116,7 +119,7 @@ export function ground(scene,geo){const blocks=[],paths=[],trees=[],S=sheet();
   [[26.5,.7],[26.5,8.3],3.7],[[-22.5,.7],[-22.5,8.3],3.7],[[-22.5,8.2],[-22.5,15.7],2.84]];
  for(const [a,b,w] of extra)paths.push([a,b,w]);
  const cover=shadeGround(blocks,paths);lawnUniforms(cover);
- const plane=new T.Mesh(new T.PlaneGeometry(2400,2400),turf());plane.name='Lawn';plane.renderOrder=500;plane.rotation.x=-Math.PI/2;plane.receiveShadow=true;scene.add(plane);
+ const plane=new T.Mesh(lawnGeometry(),turf());plane.name='Lawn';plane.renderOrder=500;plane.receiveShadow=true;scene.add(plane);
  const hard=pts=>{S.keep(pts);cover.hard(pts)};
  // A straight length: corners, then lane values along, across and half width.
  const strip=(a,b,w,run=0,over=.02)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,r=w/2,at=(f,k)=>[a[0]+dx*f-dz*k*r,a[1]+dz*f+dx*k*r];
@@ -130,7 +133,7 @@ export function ground(scene,geo){const blocks=[],paths=[],trees=[],S=sheet();
  for(const [a,b] of [[42.1,75.33],[78.38,111.82]]){const n=24,at=(i,s)=>{const q=Math.min(b-1e-4,Math.max(a+1e-4,a+(b-a)*i/n)),w=northHalf(q);return [[northWalk(q)+s*w,q],[q,s*w,w]]},pieces=[];
   for(let i=0;i<n;i++){const [p,q,r,s]=[at(i,-1),at(i,1),at(i+1,-1),at(i+1,1)];for(const t of [[p,q,s],[p,s,r]])pieces.push({poly:t.map(v=>v[0]),at:t.map(v=>v[1])})}
   S.lay(KIND.paver,pieces);cover.hard([...Array(n+1)].map((_,i)=>at(i,-1)[0]).concat([...Array(n+1)].map((_,i)=>at(n-i,1)[0])))}
- courts({S,KIND,strip,circle,cover,paths,hard});
+ courts({S,KIND,strip,circle,cover,paths,hard});forecourt({S,KIND,cover});grottoGround({S,KIND,cover,land:{blocks}});
  landing(40.3,75.4,3.6);landing(4,76.8,2.95);landing(2.3,38.9,3.5);
  for(const [a,b,w] of extra){const s=strip(a,b,w);S.lay(KIND.concrete,[{poly:s.poly}]);cover.hard(s.poly)}
  queue.sort((p,q)=>p.rank-q.rank);

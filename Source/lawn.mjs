@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {tex} from './materials.mjs';
 import {random} from './ground.mjs';
+import {slopeUniform,slopeGLSL} from './slope.mjs';
 // Turf, walks and October leaves share one description of the ground, in GLSL.
 // All variation is a function of world position, so nothing swims on a turn.
 const uniforms={};
@@ -42,11 +43,11 @@ function bladeTile(){
     const e=x+u+Math.cos(a)*L,f=y+v+Math.sin(a)*L;c.strokeStyle=`rgb(${l|0},${l|0},${l|0})`;c.beginPath();c.moveTo(x+u,y+v);c.quadraticCurveTo((x+u+e)/2+Math.sin(a)*L*.16,(y+v+f)/2-Math.cos(a)*L*.16,e,f);c.stroke()}}
  })}
 export function lawnUniforms(cover){
- return Object.assign(uniforms,{coverMap:{value:cover.map},noiseMap:{value:noiseTile()},leafMap:{value:leafTile()},broomMap:{value:concreteTile()},bladeMap:{value:bladeTile()}});
+ return Object.assign(uniforms,{coverMap:{value:cover.map},noiseMap:{value:noiseTile()},leafMap:{value:leafTile()},broomMap:{value:concreteTile()},bladeMap:{value:bladeTile()},slopeMap:slopeUniform()});
 }
 export const chunk=`
 uniform sampler2D coverMap,noiseMap,leafMap,broomMap,bladeMap;
-vec2 coverUV(vec2 p){return (vec2(p.x,-p.y)+vec2(148.,285.))/368.;}
+vec2 coverUV(vec2 p){return (vec2(p.x,-p.y)+vec2(170.,285.))/368.;}
 float inMap(vec2 c){return smoothstep(0.,.05,min(min(c.x,1.-c.x),min(c.y,1.-c.y)));}
 // Feature sizes in metres. The tile holds 128 samples.
 vec4 cloud(vec2 p,float metres){return texture2D(noiseMap,p/(128.*metres)+metres*.137);}
@@ -118,13 +119,12 @@ vec3 beyond(vec2 p,vec3 near){
 }
 `;
 const vary='varying vec2 posXZ;\n';
-function patch(mat,key,vertex,fragment,extra={},level=false){
+function patch(mat,key,vertex,fragment,extra={}){
  mat.customProgramCacheKey=()=>'ground-'+key;
  mat.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms,extra);
   s.vertexShader=vary+vertex.head+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 groundAt=vec4(position,1.);\n#ifdef USE_INSTANCING\ngroundAt=instanceMatrix*groundAt;\n#endif\nposXZ=(modelMatrix*groundAt).xz;'+vertex.body);
   s.fragmentShader=vary+chunk+flat+fragment.head+s.fragmentShader.replace('#include <map_fragment>',fragment.body);
  if(fragment.haze)s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',hazed);
-  if(level)s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');
  };return mat;
 }
 const cover=`
@@ -152,7 +152,7 @@ export function turf(){
  diffuseColor.rgb=beyond(posXZ,diffuseColor.rgb);`});
 }
 // ---- every hard surface ----------------------------------------------------
-export const KIND={concrete:0,paver:1,brick:2,asphalt:3,verge:4,mulch:5,soldier:6,kerb:7,grey:8};
+export const KIND={concrete:0,paver:1,brick:2,asphalt:3,verge:4,mulch:5,soldier:6,kerb:7,grey:8,flag:9};
 // lane.x along the walk, lane.y across it, lane.z half its width, lane.w the
 // kind of surface. A negative width marks an open court on the world grid.
 export function surfaces(herringbone){
@@ -162,7 +162,16 @@ export function surfaces(herringbone){
  float half_=abs(vLane.z),open=step(vLane.z,-.001),rim=mix(half_-abs(vLane.y),9.,open);
  bool walked=vKind<2.5||vKind>5.5;
  vec4 mid=cloud(posXZ,1.3),fine=cloud(posXZ.yx,.21),grit=cloud(posXZ,.052);
- if(vKind<.5||vKind>6.5){
+ if(vKind>8.5){
+  // Stone slabs in mixed sizes, mostly cream and warm grey, with some pink,
+  // a few blue-grey and now and then a rusty one, as laid in 2019.
+  vec2 g=posXZ/vec2(1.9,1.5),c=floor(g),f=fract(g);float h=fract(sin(dot(c,vec2(12.98,78.2)))*43758.5),s=.36+.28*h;
+  float l=step(s,f.x),t=.34+.32*fract(h*(7.+6.*l)),r=step(t,f.y);
+  vec2 lo=vec2(l*s,r*t),hi=vec2(mix(s,1.,l),mix(t,1.,r)),e=min(f-lo,hi-f)*vec2(1.9,1.5);float k=fract(h*31.+l*.37+r*.61),d=min(e.x,e.y);
+  col=k<.42?vec3(.415,.372,.300):k<.62?vec3(.375,.345,.295):k<.78?vec3(.405,.342,.285):k<.88?vec3(.530,.485,.400):k<.985?vec3(.315,.318,.300):vec3(.400,.300,.195);
+  col*=(.88+.24*fract(k*17.))*(1.+.30*(mid.b-.5)+.26*(fine.g-.5))*(.92+.16*grit.r);
+  col=mix(col,vec3(.13,.115,.095),(1.-smoothstep(.006,.011+px,d))*min(1.,.016/px)*.85);
+ }else if(vKind<.5||vKind>6.5){
   // Broomed concrete with tooled joints. Kerb and grey court are the same mix.
   vec2 st=vec2((vLane.x+36.072*open)/mix(1.55,2.9,open),mix(.5+.5*vLane.y/max(half_,.01),(vLane.y-32.)/2.9,open)); // register with the ramp
   vec2 cell=vec2(floor(st.x),open*floor(st.y));
@@ -210,7 +219,7 @@ export function surfaces(herringbone){
   col=mix(col,vec3(.150,.120,.078),lawnBy*smoothstep(.24,.0,rim)*(.16+.50*smoothstep(.40,.68,mid.a*.6+grit.g*.4)));
   float edge=smoothstep(.75,.05,rim)*lawnBy,drift=litter(posXZ,edge*.75,fall)*.55;
   diffuseColor.rgb=fallen(col,posXZ,clamp(drift,0.,.8)*within)*(1.-min(.7,(1.-land.r)*.8));
- }`},extra,true);
+ }`},extra);
 }
 // Sable, biscuit and tan brick on a 48 cm module, from the 2020 photographs of
 // the Basilica doors: courses 12 cm deep, bricks 12, 18 or 24 cm long.
@@ -270,7 +279,7 @@ export function meadow(scene){
   const U={centre:{value:new T.Vector2()},span:{value:span},reach:{value:reach}};
   const m=new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide});m.customProgramCacheKey=()=>'ground-blades';
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms,U);
-   s.vertexShader='attribute vec4 seed;attribute float tip;varying vec3 blade;\n'+chunk+wrap+s.vertexShader.replace('#include <beginnormal_vertex>',`
+   s.vertexShader='attribute vec4 seed;attribute float tip;varying vec3 blade;\n'+chunk+slopeGLSL+wrap+s.vertexShader.replace('#include <beginnormal_vertex>',`
     vec3 objectNormal=normalize(normal);
     float turn=seed.z,ca=cos(turn),sa=sin(turn);objectNormal.xz=mat2(ca,sa,-sa,ca)*objectNormal.xz;`).replace('#include <begin_vertex>',`
     vec2 at=tile(seed.xy);float away=distance(at,cameraPosition.xz)/reach,gone=.5+.5*seed.w;
@@ -285,7 +294,7 @@ export function meadow(scene){
     transformed*=vec3(mix(.6,1.,step(.01,grow)),grow,mix(.6,1.,step(.01,grow)));transformed*=step(.01,grow);
     // Widen very slightly with distance: a blade never falls below a pixel.
     transformed.xz*=1.+.35*away;
-    transformed.xz+=at;
+    transformed.xz+=at;transformed.y+=slopeAt(at);
     vec3 hue=turfTone(at,walk,fall);float r=fract(seed.w*31.+position.x*90.);
     hue=mix(hue,hue*vec3(1.35,1.16,.8),step(.86,r));
     blade=hue*mix(mix(.50,.9,away),mix(1.75,1.12,away),tip)*(.78+.46*r)*(1.-min(.8,(1.-land.r)*1.15*within));`);
@@ -305,7 +314,7 @@ export function meadow(scene){
   const U={centre:{value:new T.Vector2()},span:{value:span},reach:{value:reach}};
   const m=new T.MeshStandardMaterial({roughness:.82,side:T.DoubleSide});m.customProgramCacheKey=()=>'ground-curled';
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms,U);
-   s.vertexShader='attribute vec4 seed;varying vec3 blade;\n'+chunk+wrap+s.vertexShader.replace('#include <beginnormal_vertex>',`
+   s.vertexShader='attribute vec4 seed;varying vec3 blade;\n'+chunk+slopeGLSL+wrap+s.vertexShader.replace('#include <beginnormal_vertex>',`
     float turn=seed.z,ca=cos(turn),sa=sin(turn),r2=fract(seed.w*57.3),side=r2<.5?1.:-1.,pitch=(fract(seed.w*91.7)-.5)*.7;
     mat3 lie=mat3(ca,0.,sa,0.,1.,0.,-sa,0.,ca)*mat3(1.,0.,0.,0.,cos(pitch),sin(pitch),0.,-sin(pitch),cos(pitch));
     vec3 objectNormal=lie*normal;if(objectNormal.y<0.)objectNormal=-objectNormal;`).replace('#include <begin_vertex>',`
@@ -317,7 +326,7 @@ export function meadow(scene){
     float on=smoothstep(seed.w,seed.w+.03,amount)*(1.-smoothstep(.6,1.,distance(at,cameraPosition.xz)/reach));
     float size=(.046+.03*fract(seed.w*23.1))*on;
     vec3 transformed=lie*(position*vec3(1.,.55+.6*r2,1.))*size;
-    transformed.y+=mix(.060,.030,land.g)+.012*on;transformed.xz+=at;
+    transformed.y+=mix(.060,.030,land.g)+.012*on+slopeAt(at);transformed.xz+=at;
     blade=autumnTone(fract(seed.w*3.3+r2))*(.72+.5*fract(seed.w*77.))*mix(.72,1.12,clamp(length(position.xz),0.,1.));`);
    s.fragmentShader='varying vec3 blade;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
   };

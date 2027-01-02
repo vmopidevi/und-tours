@@ -1,4 +1,4 @@
-import {bounds,clamp,eye,floor,flyMin,pose,standAt} from './navigation.mjs';
+import {outside,clamp,eye,floor,flyMin,pose,standAt} from './navigation.mjs';
 
 // Preserve the V2 seven-number fragment. Only the camera and lighting belong
 // in a link, never the incoming query string, userinfo or arbitrary fragment.
@@ -20,7 +20,7 @@ export function readView(hash){
   const fields=hash.slice(1).split(',');
   if(fields.length!==7||!fields.every(v=>/^-?\d{1,10}(?:\.\d{1,8})?$/.test(v)))return null;
   const [x,y,z,yaw,pitch,light,air]=fields.map(Number);
-  if(x<bounds.west||x>bounds.east||z<bounds.north||z>bounds.south||
+  if(outside(x,z)||
     ![0,1].includes(air)||![0,1,2].includes(light))return null;
   return {light,camera:{x,z,y:air?clamp(y,flyMin(x,z),180):eye+floor(x,z),yaw:yaw%(2*Math.PI),
     pitch:clamp(pitch,-1.49,1.49),flying:!!air}};

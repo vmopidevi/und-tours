@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {random} from './ground.mjs';
+import {sink} from './slope.mjs';
 import {coverageTexture,haze} from './foliage.mjs';
 // Silhouettes outside the walkable quad. Keep the far side of the lake wooded
 // without loading textured geometry for each background tree. The woods are
@@ -43,7 +44,7 @@ export function treeline(scene,land){const R=random(3094),m=new T.Object3D(),blo
   .replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-.5)/max(fwidth(diffuseColor.a),.06)+.5,0.,1.);if(diffuseColor.a<.06)discard;')};
  const floor=new T.MeshBasicMaterial({map:crown,color:0x2f3921,alphaTest:.63}),shades=[];
  const patch=g.clone();for(let i=0,a=patch.attributes.uv.array;i<8;i+=2)a[i]*=.5;
- function inst(material,items,name){const s=material===floor?patch:g.clone();if(s!==patch)s.setAttribute('fir',new T.InstancedBufferAttribute(new Float32Array(items.map(a=>a[2])),1));const n=new T.InstancedMesh(s,material,items.length);items.forEach(([mx,c],i)=>{n.setMatrixAt(i,mx);if(c)n.setColorAt(i,c)});n.name=name;n.computeBoundingSphere();scene.add(n);return n}
+ function inst(material,items,name){const s=material===floor?patch:g.clone();if(s!==patch)s.setAttribute('fir',new T.InstancedBufferAttribute(new Float32Array(items.map(a=>a[2])),1));const n=new T.InstancedMesh(s,material,items.length);items.forEach(([mx,c],i)=>{n.setMatrixAt(i,mx);if(c)n.setColorAt(i,c)});n.name=name;sink(n).computeBoundingSphere();scene.add(n);return n}
  for(const b of blocks.values()){inst(mat,b.items,'North woods');shades.push(inst(floor,b.dark,'Woodland floor'))}
  // The woodland floor can only be seen from the air.
  return eye=>{for(const s of shades)s.visible=eye.y>14};

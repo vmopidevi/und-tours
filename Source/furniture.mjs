@@ -36,7 +36,7 @@ export function furniture(put,shapes,solids,heads){
     }
     const y=cluster?4.17:3.58;
     lens(x,y,z,cluster?zinc:iron);
-    heads.push([x,cluster?3.93:y,z,cluster]);
+    heads.push([x,(cluster?3.93:y)+put.base,z,cluster]);
   }
   light(-7.52,24.04,true);light(11.52,24.04,true);
   // Outer shoulders only: leave the hedge-lined central vista, east transept,
@@ -115,4 +115,5 @@ export function furniture(put,shapes,solids,heads){
     put('post',zinc,x,.884,z,.081,.045,.081);
     put('ball',iron,x,1,z,.079,.059,.079);
   }
+  return {light,bench};
 }

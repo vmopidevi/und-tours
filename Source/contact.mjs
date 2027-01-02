@@ -3,14 +3,14 @@ import * as T from 'three';
 // Green: living turf (0 on walks, beds and buildings). Blue: 1 minus leaf fall.
 // Everything is drawn before the first frame; nothing is updated while walking.
 export function shadeGround(blocks,paths){
- const n=2048,lo=-148,south=285,meters=368,s=n/meters;
+ const n=2048,lo=-170,south=285,meters=368,s=n/meters;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=n;const ctx=canvas.getContext('2d');
  ctx.fillStyle='#fff';ctx.fillRect(0,0,n,n);ctx.scale(s,s);ctx.translate(-lo,meters-south);
  ctx.globalCompositeOperation='multiply';ctx.lineCap='round';
  const trace=r=>{r.forEach(([x,z],i)=>{if(i)ctx.lineTo(x,z);else ctx.moveTo(x,z)});ctx.closePath()};
  for(const b of blocks){if(b.x0>220||b.x1<lo||b.z1<south-meters||b.z0>south)continue;
   ctx.beginPath();b.rings.forEach(trace);ctx.fillStyle='#b700ff';ctx.shadowColor='#13ffffee';ctx.shadowBlur=3.8*s;ctx.fill('evenodd');ctx.shadowBlur=1.2*s;ctx.fill('evenodd');ctx.shadowBlur=0}
- for(const [[a,b],[c,d],w] of paths){if(Math.abs(a)>160||b>south+9||b<-92)continue;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineCap='butt';ctx.strokeStyle='#f000ff';ctx.lineWidth=w+.06;ctx.stroke()}
+ for(const [[a,b],[c,d],w] of paths){if(Math.abs(a)>185||b>south+9||b<-92)continue;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineCap='butt';ctx.strokeStyle='#f000ff';ctx.lineWidth=w+.06;ctx.stroke()}
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.NoColorSpace;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
  const spot=(x,z,r,c0,c1)=>{const g=ctx.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,c0);g.addColorStop(.45,c1);g.addColorStop(1,'#fff');ctx.fillStyle=g;ctx.fillRect(x-r,z-r,2*r,2*r)};
  const hex=v=>Math.round(255*Math.max(0,Math.min(1,v))).toString(16).padStart(2,'0');

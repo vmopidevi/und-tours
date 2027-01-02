@@ -2,6 +2,22 @@
 
 Engineering notes, newest first. Start with [CONTRIBUTING.md](../CONTRIBUTING.md) if you want to run it or add something. After `npm run build`, `index.html` is a single-file build that opens in any desktop browser with WebGL 2. No sound, analytics or external requests.
 
+## The walk down to the Grotto
+
+**The ground falls.** `terrain.mjs` is the one height function: 0 on the quad, negative north-west of the Basilica. `floor` in `navigation.mjs` uses it, so walking, rides and the camera follow. `slope.mjs` draws it: the lawn is a grid of flat triangles, and paving is cut along the same triangles, so nothing floats or sinks in. Close blades and leaves look the height up on the graphics chip. New ground pieces laid with `S.lay` or `S.polygon` follow by themselves; props need `put.base`.
+
+**Where you can go.** `outside` in `navigation.mjs` opens the lane west of the old edge as far as x -150, z 20. The steps on both paths have railings and stop rides; the slope does not.
+
+**Trees.** Trees on the slope are planted last, with their own random numbers, so no tree on the quad changed.
+
+**Estimates.** See REFERENCES.md for what is measured and what is not. 
+
+## The Grotto
+
+`grotto-plan.mjs` holds the numbers and `grotto.mjs` builds it. There are no pictures: every stone is its own cut outline with blunted corners, set in a mortar bed. The face is laid round the arch and niche, and the cave in overlapping slabs carried over the roof. The candles' light is baked per stone and turned up at twilight, so no lamps were added to the scene. The railing, kneeler, stands, platform and signs are merged into one mesh; the candles are instanced. The railing blocks visitors except at the openings at each end.
+
+`grotto-walk.mjs` has the paving, flower beds, benches and shrubs around it, `grove.mjs` the trees, and `terrain.mjs` the level floor and the bank behind.
+
 ## V5.1: your character walks with you
 
 **The view.** Walking shows the visitor's own character from behind. V or the person button switches to first person and back, and the choice is remembered (`view` in localStorage). The inscription view is always first person; the character returns about 1.3 m away from it. `seesSelf` in `modes.mjs` is the whole rule and `presence` in `world.mjs` applies it.

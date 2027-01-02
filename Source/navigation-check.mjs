@@ -12,7 +12,9 @@ import {setup} from './campus.mjs';
 import {BASILICA,MAIN,memorialHalfWidth} from './landmark-plan.mjs';
 import {chase} from './extras/chase.mjs';
 import {run as rideTests} from './rides-check.mjs';
-import {navigation,pose,standAt,placeLabel,landAt,advance,glide,speed,eye,floor,places,mapPoint,worldPoint,flyMin,rise,openHeading,pins} from './navigation.mjs';
+import {grade,flights,half,stairAt} from './terrain.mjs';
+import {world,fence,G} from './grotto-plan.mjs';
+import {navigation,pose,standAt,placeLabel,landAt,advance,glide,speed,eye,floor,places,mapPoint,worldPoint,flyMin,rise,openHeading,pins,outside} from './navigation.mjs';
 // Canvas paint is irrelevant, but call the actual generators so seeded draws,
 // tree rejection, props and model transforms are identical to the browser.
 const brush=new Proxy({getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
@@ -46,6 +48,9 @@ export function run(geo,only='',which){
   land.planted=[];const beds=[],raw=land.sheet.raw;land.sheet.raw=(kind,pts)=>{if(kind===5)beds.push(...pts);raw(kind,pts)};
   details(scene,land);land.sheet.raw=raw;
   assert(land.planted.length>400,'plants were not recorded');
+  // Trees in the Grotto's corner are set out by hand. Evergreens beside the
+  // Basilica tower do stand in paving, so only that corner is held to this.
+  for(const [x,z] of trees)assert(x>-93||z>42||land.sheet.clear(x,z,1)>.1,`tree trunk in a walk at ${x.toFixed(2)},${z.toFixed(2)}`);
   for(const [kind,x,z,r,ok] of land.planted)assert(ok&&land.sheet.clear(x,z,r+.1)>=r,`${kind} of radius ${r.toFixed(2)} m grows over a walk at ${x.toFixed(2)},${z.toFixed(2)}`);
   // The path lookup grid (reach up to 4.5 m) must agree with the full scan beyond it.
   for(let x=-120;x<=120;x+=3.7)for(let z=-60;z<=260;z+=4.3)assert(Math.abs(land.sheet.clear(x,z,4)-Math.min(4,land.sheet.clear(x,z,5)))<1e-9,`path grid differs at ${x},${z}`);
@@ -107,8 +112,8 @@ export function run(geo,only='',which){
     for(const [u,v,r] of part?land.leafy:[])for(let k=0;k<8;k++){
       let d=r*.6;const a=k*Math.PI/4;while(d<r+1.2&&blocked(u+Math.sin(a)*d,v+Math.cos(a)*d))d+=.05;const x=u+Math.sin(a)*(d+.05),z=v+Math.cos(a)*(d+.05);if(blocked(x,z)||floor(x,z)>.05||!reachable(x,z))continue;beside++;
       for(let h=0;h<8;h++){
-        const phone=/phone/.test(which),cam=new T.PerspectiveCamera(phone?65:55,phone?.46:1.6),lens=chase({nav,floor,calm:{matches:false}}),p={x,y:eye,z,yaw:h*Math.PI/4,pitch:.1};lens.reset(null,p);settle(lens,p,cam.aspect);
-        for(let i=0;i<60;i++)lens.view(cam,null,p,{yaw:p.yaw,v:0},1/60);cam.updateMatrixWorld(true);const at=new T.Vector3(p.x,1.6,p.z).project(cam),c=cam.position;
+        const phone=/phone/.test(which),cam=new T.PerspectiveCamera(phone?65:55,phone?.46:1.6),lens=chase({nav,floor,calm:{matches:false}}),p={x,y:eye+floor(x,z),z,yaw:h*Math.PI/4,pitch:.1};lens.reset(null,p);settle(lens,p,cam.aspect);
+        for(let i=0;i<60;i++)lens.view(cam,null,p,{yaw:p.yaw,v:0},1/60);cam.updateMatrixWorld(true);const at=new T.Vector3(p.x,p.y-eye+1.6,p.z).project(cam),c=cam.position;
         const inside=land.leafy.find(([u,v,r])=>Math.hypot(c.x-u,c.z-v)<r);
         if(inside||!(Math.abs(at.x)<.95&&Math.abs(at.y)<.95&&at.z<1))lost.push(`shrub ${u.toFixed(1)},${v.toFixed(1)} from ${(k*45)} facing ${h*45}: ${inside?'inside leaves':at.x.toFixed(2)+','+at.y.toFixed(2)} away ${lens.away.toFixed(2)}`);
       }
@@ -159,6 +164,45 @@ export function run(geo,only='',which){
   }
   const south=setup(geo).route.map(([x,,z])=>[x,z]);
   const way=[...south,[-2.6,127.6],[-3.5,124.6],[-3.5,121.6],[-2.5,118.7],[-.3,115.9],[1.3,114.9],[3.5,114],[5.8,113.6],[4,78],[2.3,39.1],[2,22],[2,19]];
+  // The walk down to the Grotto. Both paths reach the paving and come back up
+  // the steps, and eye height follows the ground without a jolt.
+  const foot=[[-123.2,-4.2],[-124,-9],[-124.2,-15]],southWay=[[-79,5.5],[-84.3,8.6],[-89.8,10.9],[-93.3,10.5],[-113.1,4.3],flights[1].b,flights[1].a,...foot];
+  const northWay=[[-76,-37],[-95.7,-43],[-103.8,-38.8],flights[0].b,flights[0].a,[-114.1,-34],[-118.7,-32.3],[-123,-25],...foot.slice(1).reverse()];
+  for(const [name,route] of [['south path to the Grotto',southWay],['north path to the Grotto',northWay]]){
+    const end=walk(name,route);assert(end.y-eye<-6&&end.y-eye>-6.8,name+' ends at '+(end.y-eye));walk(name+' back',route.slice().reverse());
+    assert.equal(placeLabel({...end,yaw:0}),'The Grotto');
+    for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.ceil(Math.hypot(c-a,d-b)/.1);let y=floor(a,b);
+      for(let k=1;k<=n;k++){const h=floor(a+(c-a)*k/n,b+(d-b)*k/n);assert(Math.abs(h-y)<.06,`${name}: floor jumps ${(h-y).toFixed(3)} m`);y=h}}
+  }
+  // The Grotto: in through the gate to the candles, and nowhere else.
+  walk('through the Grotto gate',[world(-4.6,-7.4),world(-4.6,-3.6),world(-2.6,-2.4),world(.8,-1.5),world(1.3,-.6)]);
+  walk('through the opening at its right',[world(6.1,-7.4),world(6.1,-4.4),world(5.3,-3.6),world(3.5,-2.6),world(1.2,-1.9)]);
+  for(const run of fence)for(let i=1;i<run.length;i++){const [a,b]=run[i-1],[c,d]=run[i];assert(blocked(...world((a+c)/2,(b+d)/2)),'gap in the Grotto railing')}
+  for(const u of [-6,-1.5,.2,1.7,3.4]){const [x,z]=world(u,-7.6),p=move({x,z},9,0);assert(p.x<G.x-5,'walked through the Grotto railing')}
+  for(const [u,d] of [[4,2],[-4,2],[0,6],[3.5,1]])assert(blocked(...world(u,d)),'soft rock');
+  {const p=move({x:world(1.3,-.6)[0],z:world(1.3,-.6)[1]},12,0);assert(p.x<G.x+2.6,'walked through the back of the cave')}
+  // Every part of it stays inside the ground it was given, and is finite.
+  {const m=scene.getObjectByName('Grotto · rock'),a=m.geometry.attributes.position;assert(a.count<90000,'the Grotto is too heavy: '+a.count);
+    for(let i=0;i<a.count;i++)assert(a.getX(i)>G.x-1&&a.getX(i)<G.x+11&&Math.abs(a.getZ(i)-G.z)<(a.getY(i)>G.y+6?8:12.4)&&a.getY(i)<G.y+8&&Number.isFinite(a.getY(i)),'a stray stone '+[a.getX(i)-G.x,a.getY(i)-G.y,a.getZ(i)-G.z])}
+  {const a=scene.getObjectByName('Grotto · bed stones').geometry.attributes.position;for(let i=0;i<a.count;i++)assert(Math.abs(a.getY(i)-floor(a.getX(i),a.getZ(i)))<1.1,'a bed stone in the air')}
+  // The rails stop a visitor from walking off the side of the steps, and the
+  // bank never comes up through the treads.
+  for(const f of flights){
+    const dx=(f.b[0]-f.a[0])/f.run,dz=(f.b[1]-f.a[1])/f.run,at=(d,q)=>[f.a[0]+dx*d-dz*q,f.a[1]+dz*d+dx*q];
+    for(const q of [-1,1]){assert(blocked(...at(f.run/2,q*half)),'open side on the steps');
+      const p=move({x:at(f.run/2,0)[0],z:at(f.run/2,0)[1]},-dz*q*4,dx*q*4);assert(stairAt(p.x,p.z),'walked through a stair rail')}
+    for(let i=0;i<f.count;i++)for(const q of [-1,-.5,0,.5,1]){const top=f.ya+(i+1)*(f.yb-f.ya)/f.count+.022,g=grade(...at((i+.5)*f.run/f.count,q));assert(g<top,`bank covers a tread by ${(g-top).toFixed(2)} m`)}
+  }
+  // Paving is cut to the slope: walking and drawing use the same ground.
+  scene.updateMatrixWorld(true);const lawn=scene.getObjectByName('Lawn'),sheet=scene.getObjectByName('Ground · walks, courts, beds');
+  for(let x=-149;x<-70;x+=5.3)for(let z=-46;z<20;z+=4.7){
+    ray.ray.origin.set(x,20,z);const [l]=ray.intersectObject(lawn);assert(l&&Math.abs(l.point.y-grade(x,z))<.03,`lawn at ${x},${z}`);
+    const [p]=ray.intersectObject(sheet);if(p)assert(p.point.y-l.point.y>-.001&&p.point.y-l.point.y<.12,`paving is ${(p.point.y-l.point.y).toFixed(3)} m off the lawn at ${x.toFixed(1)},${z.toFixed(1)}`);
+  }
+  for(let x=-80;x<=102;x+=7)for(let z=-47;z<=278;z+=7)assert.equal(grade(x,z),0,'the quad stays level');
+  assert(outside(-130,30)&&!outside(-130,0)&&blocked(-130,30)&&blocked(-151,0));
+  assert(!outside(...safe(-130,30)),'sent out of bounds');
+  for(let x=-149;x<-105;x+=6.1)for(let z=-46;z<60;z+=5.7){const p=pose(3);landAt(p,nav,x,z);assert(!p.flying&&!blocked(p.x,p.z));assert.equal(p.y,eye+floor(p.x,p.z))}
   const portico=walk('south walk to doors',way);assert(Math.abs(portico.y-eye-3.45)<1e-5);
   walk('down steps and south',way.slice().reverse());
   const cross=[[2,19],[2,24],[2.3,39.1],[-30.4,78.8],[-35.9,79.1],[-60.4,80],[-60.7,73.8],[-61.7,70.9],[-61.7,69.1]];
